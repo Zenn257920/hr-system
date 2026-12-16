@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Vite
+node_modules/
+dist/
+.next/
+
+# Env / secrets
+.env
+.env.local
+appsettings.Production.json
+
+# OS / editors
+.DS_Store
+.vs/
+.vscode/
+*.user

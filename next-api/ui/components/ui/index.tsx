@@ -1,0 +1,138 @@
+'use client'
+
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { initials } from '../../lib/format'
+import type { AttendanceStatus, LeaveStatus } from '../../types'
+
+/** Shared UI primitives — every page uses these instead of re-styling raw elements. */
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'accent' | 'ghost' | 'danger'
+}
+
+export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
+  const styles = {
+    primary: 'bg-primary text-white hover:bg-primary-dark',
+    accent: 'bg-accent text-white hover:brightness-110',
+    ghost: 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
+  }[variant]
+  return (
+    <button
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      {...props}
+    />
+  )
+}
+
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { label: string }
+
+export function Input({ label, id, className = '', ...props }: InputProps) {
+  const inputId = id ?? label.toLowerCase().replace(/\s+/g, '-')
+  return (
+    <label htmlFor={inputId} className="block text-sm font-medium text-slate-700">
+      {label}
+      <input
+        id={inputId}
+        className={`mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 ${className}`}
+        {...props}
+      />
+    </label>
+  )
+}
+
+export function Select({
+  label, children, ...props
+}: { label: string; children: ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <label className="block text-sm font-medium text-slate-700">
+      {label}
+      <select
+        className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900"
+        {...props}
+      >
+        {children}
+      </select>
+    </label>
+  )
+}
+
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:p-5 ${className}`}>
+      {children}
+    </section>
+  )
+}
+
+const STATUS_STYLES: Record<AttendanceStatus | LeaveStatus, string> = {
+  Present: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Late: 'bg-amber-50 text-amber-700 ring-amber-200',
+  Absent: 'bg-red-50 text-red-700 ring-red-200',
+  OnLeave: 'bg-violet-50 text-violet-700 ring-violet-200',
+  Pending: 'bg-amber-50 text-amber-700 ring-amber-200',
+  Approved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  Rejected: 'bg-red-50 text-red-700 ring-red-200',
+}
+
+export function StatusPill({ status }: { status: AttendanceStatus | LeaveStatus }) {
+  const label = status === 'OnLeave' ? 'On Leave' : status
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${STATUS_STYLES[status]}`}>
+      {label}
+    </span>
+  )
+}
+
+export function Avatar({ name }: { name: string }) {
+  return (
+    <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-bold text-primary">
+      {initials(name)}
+    </span>
+  )
+}
+
+export function Spinner() {
+  return (
+    <div className="flex items-center justify-center py-16" role="status" aria-label="Loading">
+      <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-primary" />
+    </div>
+  )
+}
+
+export function EmptyState({ message }: { message: string }) {
+  return <p className="py-10 text-center text-sm text-slate-500">{message}</p>
+}
+
+export function Modal({
+  title, onClose, children,
+}: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+export function PageHeader({ title, subtitle, action }: {
+  title: string; subtitle?: string; action?: ReactNode
+}) {
+  return (
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+      </div>
+      {action}
+    </header>
+  )
+}
