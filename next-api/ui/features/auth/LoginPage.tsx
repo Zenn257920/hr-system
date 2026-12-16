@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Card, Input } from '../../components/ui'
-import { IconQr } from '../../components/ui/icons'
+import { BrandLogo } from '../../components/ui/BrandLogo'
 import { apiErrorMessage } from '../../lib/apiClient'
 import { useAuth } from './AuthContext'
 
@@ -33,11 +33,12 @@ export function LoginPage() {
     <main className="flex min-h-dvh items-center justify-center bg-navy px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center text-white">
-          <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary">
-            <IconQr size={30} />
+          <span className="mb-3 flex justify-center">
+            <BrandLogo size={72} />
           </span>
           <h1 className="text-3xl font-extrabold">HR Attendance</h1>
           <p className="mt-1 text-sm text-blue-200">QR check-in for your whole team</p>
+          <p className="mt-1 text-xs font-semibold tracking-wide text-blue-300">by Zennova</p>
         </div>
         <Card>
           <form onSubmit={onSubmit} className="space-y-4">

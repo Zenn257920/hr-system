@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '../../features/auth/AuthContext'
 import { ChangePasswordModal } from '../../features/auth/ChangePasswordModal'
 import { Avatar } from '../ui'
+import { BrandLogo } from '../ui/BrandLogo'
 import {
   IconCalendar, IconChart, IconClock, IconDashboard, IconHome,
   IconLock, IconLogout, IconQr, IconUsers,
@@ -57,12 +58,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-navy p-4 text-white lg:flex">
         <div className="mb-8 flex items-center gap-3 px-2 pt-2">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary">
-            <IconQr size={24} />
-          </span>
+          <BrandLogo size={44} />
           <div>
             <p className="font-extrabold leading-tight">HR Attendance</p>
-            <p className="text-xs text-blue-200">{user.role}</p>
+            <p className="text-xs text-blue-200">by Zennova · {user.role}</p>
           </div>
         </div>
         <nav className="flex-1 space-y-1" aria-label="Main">
@@ -94,9 +93,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between bg-navy px-4 py-3 text-white lg:hidden">
         <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-            <IconQr size={20} />
-          </span>
+          <BrandLogo size={36} />
           <span className="font-extrabold">HR Attendance</span>
         </div>
         <div className="flex items-center">
