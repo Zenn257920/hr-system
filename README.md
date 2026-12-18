@@ -27,11 +27,20 @@ Live: https://hr-api-sage.vercel.app
 You need Node.js 18+ and a Neon PostgreSQL database. One terminal:
 
 ```bash
-cd next-api
+cd zennova
 npm install
 cp .env.example .env.local   # fill in DATABASE_URL, JWT_SECRET, QR_SECRET
 npm run dev                  # UI + API on http://localhost:3000
 ```
+
+Set these variables in `zennova/.env.local`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Direct Neon PostgreSQL connection string |
+| `JWT_SECRET` | Long random secret for signing JWTs |
+| `QR_SECRET` | Separate long random secret for signing QR tokens |
+| `CORS_ORIGIN` | Optional comma-separated list of allowed origins. Leave unset for the same-origin UI. |
 
 To test scanning without a camera: log in as Admin, open **QR Screen**,
 then log in as an employee and use **Scan QR → paste token** (the copy-token
@@ -40,7 +49,7 @@ helper only appears in development builds).
 ## Architecture (clean, no duplication)
 
 ```text
-next-api/                  (the single full-stack app)
+zennova/                  (the single full-stack app)
   app/           Pages: login, admin/*, home, my-attendance, my-leave
   app/api/       Thin route handlers: auth, parse, call a service, respond
   app/health/    GET /health
@@ -67,7 +76,7 @@ Rules that keep it maintainable:
 1. **Database — Neon:** create a PostgreSQL project (Singapore region).
    The schema is the existing EF-created one (quoted PascalCase tables,
    integer enums); the API reads/writes it as-is.
-2. **App — Vercel:** import this repo, Root Directory `next-api`, and set
+2. **App — Vercel:** import this repo, Root Directory `zennova`, and set
    env vars `DATABASE_URL` (Neon direct connection string), `JWT_SECRET`,
    and `QR_SECRET` (two different long random secrets). UI and API share
    one domain; `GET /health` returns `{"status":"ok"}`. Camera QR

@@ -5,14 +5,16 @@ obj/
 *.db-shm
 *.db-wal
 
-# Node / Vite
+# Node / Next.js
 node_modules/
 dist/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 
 # Env / secrets
-.env
-.env.local
+.env*
+!.env.example
 appsettings.Production.json
 
 # OS / editors
