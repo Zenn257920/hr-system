@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --color-primary: #2563eb;
@@ -7,7 +7,7 @@
   --color-navy-light: #1b3560;
   --color-accent: #ea580c;
   --color-surface: #f8fafc;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Myanmar", system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Myanmar', system-ui, sans-serif;
 }
 
 body {
@@ -22,8 +22,155 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  overflow-wrap: anywhere;
+}
+main,
+main section,
+label,
+input,
+select {
+  min-width: 0;
+  max-width: 100%;
+}
+h2 {
+  font-weight: 700;
+}
+nav.fixed {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav.fixed > div {
+  overflow-x: auto;
+}
+nav.fixed a {
+  min-width: 64px;
+}
+aside {
+  overflow-y: auto;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #162940;
+  --color-surface: #0a1728;
+  --color-slate-50: #20334b;
+  --color-slate-100: #263e57;
+  --color-slate-200: #38516d;
+  --color-slate-400: #abc0da;
+  --color-slate-500: #b6c8df;
+  --color-slate-600: #c4d6ec;
+  --color-slate-700: #dae5f2;
+  --color-slate-800: #eef4ff;
+  --color-slate-900: #f5f9ff;
+}
+[data-theme='dark'] .text-white {
+  color: white;
+}
+[data-theme='dark'] .text-primary {
+  color: #94c2ff;
+}
+[data-theme='dark']
+  :is(.text-emerald-700, .text-amber-700, .text-red-700, .text-violet-700):not([class*='bg-']) {
+  filter: brightness(1.9);
+}
+[data-theme='dark'] .bg-blue-50 {
+  color: #15489a;
+}
+@media (max-width: 480px) {
+  [role='dialog'] .flex.gap-2 {
+    flex-wrap: wrap;
+  }
+  form .grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  aside,
+  nav,
+  button,
+  form,
+  body header.sticky,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
+.report :is(th, td) {
+  padding: 0.7rem 0.4rem;
+  border-bottom: 1px solid var(--color-slate-100);
+}
+.report th {
+  color: var(--color-slate-600);
+  font-size: 0.8rem;
+}
+@media screen {
+  .report .offpage {
+    display: none;
+  }
+}
+@media screen and (max-width: 767px) {
+  .report thead {
+    display: none;
+  }
+  .report,
+  .report tbody,
+  .report tr {
+    display: block;
+  }
+  .report tr {
+    margin-bottom: 1rem;
+  }
+  .report td {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    text-align: right;
+  }
+  .report td:before {
+    content: attr(data-label);
+    font-weight: 600;
+    text-align: left;
+  }
+}
+@media print {
+  .report {
+    font-size: 9pt;
+  }
+  .report td {
+    padding: 3px;
+  }
+}
+
+html[lang='my'] body {
+  font-family: 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+  line-height: 1.85;
+}
+html[lang='my'] nav a {
+  min-width: 92px;
+  line-height: 1.8;
+}
+@media (max-width: 639px) {
+  nav.fixed a {
+    min-width: 74px;
   }
 }

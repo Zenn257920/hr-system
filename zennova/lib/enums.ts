@@ -3,9 +3,16 @@
  * as strings in JSON (JsonStringEnumConverter). This is the single mapping.
  */
 export const ROLES = ['Admin', 'Employee'] as const;
-export const ATTENDANCE_STATUSES = ['Present', 'Late', 'Absent', 'OnLeave'] as const;
+export const ATTENDANCE_STATUSES = [
+  'Present',
+  'Late',
+  'Absent',
+  'OnLeave',
+  'NotCheckedIn',
+  'Upcoming',
+] as const;
 export const LEAVE_TYPES = ['Annual', 'Sick', 'Casual', 'Unpaid'] as const;
-export const LEAVE_STATUSES = ['Pending', 'Approved', 'Rejected'] as const;
+export const LEAVE_STATUSES = ['Pending', 'Approved', 'Rejected', 'Cancelled'] as const;
 
 export type Role = (typeof ROLES)[number];
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];

@@ -1,49 +1,74 @@
-'use client'
+'use client';
 
-import { lazy, Suspense, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Card, Spinner, StatusPill } from '../../components/ui'
-import { IconQr } from '../../components/ui/icons'
-import { apiErrorMessage } from '../../lib/apiClient'
-import { formatTime, todayMonth } from '../../lib/format'
-import { attendanceApi } from '../attendance/api'
-import { useAuth } from '../auth/AuthContext'
+import { lazy, Suspense, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, Card, Spinner, StatusPill } from '../../components/ui';
+import { IconQr } from '../../components/ui/icons';
+import { apiClient, apiErrorMessage } from '../../lib/apiClient';
+import { formatTime } from '../../lib/format';
+import { attendanceApi } from '../attendance/api';
+import { useAuth } from '../auth/AuthContext';
 
 // Lazy: the camera scanner library is large and only needed on scan.
 const ScannerModal = lazy(() =>
-  import('./ScannerModal').then((m) => ({ default: m.ScannerModal })))
+  import('./ScannerModal').then((m) => ({ default: m.ScannerModal })),
+);
 
 export function HomePage() {
-  const { user } = useAuth()
-  const queryClient = useQueryClient()
-  const [scannerOpen, setScannerOpen] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  const month = todayMonth()
+  const rules = useQuery({
+    queryKey: ['rules'],
+    queryFn: () => apiClient.get<{ gps: boolean }>('/api/settings').then((r) => r.data),
+  });
+  const [coords, locate] = useState<{ lat: number; lng: number }>();
+  function begin() {
+    setError('');
+    setMessage('');
+    if (!rules.data?.gps) {
+      setScannerOpen(true);
+      return;
+    }
+    const unavailable = () =>
+      setError('Location unavailable. Enable location or request an attendance correction.');
+    if (!navigator.geolocation) return unavailable();
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        locate({ lat: p.coords.latitude, lng: p.coords.longitude });
+        setScannerOpen(true);
+      },
+      unavailable,
+      { timeout: 10000, enableHighAccuracy: true },
+    );
+  }
+
   const mine = useQuery({
-    queryKey: ['attendance', 'me', month],
-    queryFn: () => attendanceApi.mine(month),
-  })
-  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' })
-  const today = mine.data?.find((r) => r.workDate === todayKey)
+    queryKey: ['attendance', 'current'],
+    queryFn: attendanceApi.current,
+    refetchInterval: 30000,
+  });
+  const today = mine.data;
 
   const scan = useMutation({
-    mutationFn: (token: string) => attendanceApi.scan(token),
+    mutationFn: (token: string) => attendanceApi.scan(token, coords),
     onSuccess: (result) => {
-      setMessage(result.message)
-      setError('')
-      queryClient.invalidateQueries({ queryKey: ['attendance'] })
+      setMessage(result.message);
+      setError('');
+      queryClient.invalidateQueries({ queryKey: ['attendance'] });
     },
     onError: (err) => {
       // Keep the scanner open: the error shows inside it and the employee
       // can immediately rescan the fresh rotating code.
-      setError(apiErrorMessage(err))
-      setMessage('')
+      setError(apiErrorMessage(err));
+      setMessage('');
     },
-  })
+  });
 
-  const nextAction = !today ? 'Check In' : today.checkOutUtc ? null : 'Check Out'
+  const nextAction = !today?.checkInUtc ? 'Check In' : today.checkOutUtc ? null : 'Check Out';
 
   return (
     <>
@@ -57,7 +82,9 @@ export function HomePage() {
       </header>
 
       <Card className="mx-auto max-w-md text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-slate-400">Today</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Current shift · {today?.workDate}
+        </p>
         {today ? (
           <div className="mt-3 space-y-2">
             <StatusPill status={today.status} />
@@ -67,7 +94,13 @@ export function HomePage() {
             </p>
           </div>
         ) : (
-          <p className="mt-3 text-slate-600">You have not checked in yet.</p>
+          <p className="mt-3 text-slate-600">
+            {mine.isLoading
+              ? 'Loading current shift…'
+              : mine.error
+                ? 'Could not load attendance.'
+                : 'No scheduled shift today.'}
+          </p>
         )}
 
         {message && (
@@ -76,15 +109,24 @@ export function HomePage() {
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+          >
             {error}
           </p>
         )}
 
+        {rules.error && <p role="alert">Unable to load office settings.</p>}
         {nextAction ? (
-          <Button variant="accent" className="mt-6 w-full py-4 text-base"
-            onClick={() => { setError(''); setMessage(''); setScannerOpen(true) }}>
-            <IconQr size={22} /> Scan QR to {nextAction}
+          <Button
+            variant="accent"
+            className="mt-6 w-full py-4 text-base"
+            disabled={!rules.data || !today || today.status === 'OnLeave' || scan.isPending}
+            onClick={begin}
+          >
+            <IconQr size={22} /> {rules.data?.gps ? 'Share location & scan' : 'Scan QR'} to{' '}
+            {nextAction}
           </Button>
         ) : (
           <p className="mt-6 rounded-xl bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-600">
@@ -95,16 +137,21 @@ export function HomePage() {
 
       {scannerOpen && (
         <Suspense fallback={<Spinner />}>
-        <ScannerModal
-          busy={scan.isPending}
-          error={error}
-          success={message}
-          onClose={() => { setScannerOpen(false); setMessage('') }}
-          onToken={(token) => { setError(''); scan.mutate(token) }}
-        />
+          <ScannerModal
+            busy={scan.isPending}
+            error={error}
+            success={message}
+            onClose={() => {
+              setScannerOpen(false);
+              setMessage('');
+            }}
+            onToken={(token) => {
+              setError('');
+              scan.mutate(token);
+            }}
+          />
         </Suspense>
       )}
     </>
-  )
+  );
 }
-

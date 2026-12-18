@@ -1,94 +1,169 @@
-'use client'
-
-import { useQuery } from '@tanstack/react-query'
-import { Avatar, Card, EmptyState, PageHeader, Spinner, StatusPill } from '../../components/ui'
-import { formatDate, formatTime } from '../../lib/format'
-import type { AttendanceStatus } from '../../types'
-import { dashboardApi } from './api'
-
-export function DashboardPage() {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['dashboard', 'today'],
-    queryFn: dashboardApi.today,
-    refetchInterval: 30_000,
-  })
-
-  if (isLoading) return <Spinner />
-  if (isError || !data) return <EmptyState message="Could not load the dashboard. Is the API running?" />
-
-  const stats = [
-    { label: 'Present', value: data.present, tone: 'text-emerald-600' },
-    { label: 'Late', value: data.late, tone: 'text-amber-600' },
-    { label: 'Absent', value: data.absent, tone: 'text-red-600' },
-    { label: 'On Leave', value: data.onLeave, tone: 'text-violet-600' },
-  ]
-  const maxBar = Math.max(1, ...data.last7Days.map((d) => d.present + d.late + d.absent + d.onLeave))
-
+'use client';
+import { usePrefs } from '../../components/Preferences';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Card, EmptyState, PageHeader, Spinner, Select, Avatar } from '../../components/ui';
+import { formatTime, formatDate } from '../../lib/format';
+import type { DashboardToday } from '../../types';
+import { dashboardApi } from './api';
+import { useAuth } from '../auth/AuthContext';
+export function Chart({ days }: { days: DashboardToday['days'] }) {
+  const max = Math.max(0, ...days.map((d) => d.present + d.late));
+  const [selected, set] = useState('');
+  const point = days.find((d) => d.date === selected) ?? days.at(-1);
+  if (!max || !point) return <EmptyState message="No check-ins in this period." />;
   return (
     <>
+      <div className="my-4 flex gap-4 text-xs font-semibold">
+        <span className="text-emerald-700">● Present</span>
+        <span className="text-amber-700">● Late</span>
+      </div>
+      <div className="flex items-end gap-1 overflow-x-auto py-2" aria-label="Daily check-ins">
+        {days.map((d) => {
+          const label = formatDate(d.date) + ' · ' + d.present + ' present · ' + d.late + ' late';
+          return (
+            <button
+              key={d.date}
+              title={label}
+              aria-label={label}
+              onFocus={() => set(d.date)}
+              onMouseEnter={() => set(d.date)}
+              onClick={() => set(d.date)}
+              className="min-w-8 flex-1 rounded-lg text-xs hover:bg-slate-50"
+            >
+              {d.present + d.late}
+              <span className="mx-auto my-2 flex h-36 max-w-9 flex-col justify-end overflow-hidden rounded-t-md bg-slate-100">
+                {[d.late, d.present].map((n, i) => (
+                  <span
+                    key={i}
+                    data-bar={n}
+                    className={i ? 'bg-emerald-500 transition-all' : 'bg-amber-400 transition-all'}
+                    style={{ height: (n * 100) / max + '%', minHeight: n ? 3 : 0 }}
+                  />
+                ))}
+              </span>
+              {d.date.slice(8)}
+            </button>
+          );
+        })}
+      </div>
+      <p role="status" className="mt-2 text-sm">
+        {formatDate(point.date)} · {point.present} present · {point.late} late ·{' '}
+        {point.attendanceRate ?? '—'}
+        {point.attendanceRate !== null ? '%' : ''}
+      </p>
+    </>
+  );
+}
+export function DashboardPage() {
+  const { t } = usePrefs();
+  const { user } = useAuth();
+  const [view, set] = useState('7');
+  const { data: d, isLoading } = useQuery({
+    queryKey: ['dashboard', view],
+    queryFn: () => dashboardApi.today(view),
+    refetchInterval: 30000,
+  });
+  if (isLoading) return <Spinner />;
+  if (!d) return <EmptyState message="Unable to load attendance. Please retry." />;
+  return (
+    <>
+      {d.logo && <img alt={d.company} src={d.logo} className="mb-3 h-10" />}
       <PageHeader
-        title="Dashboard"
-        subtitle={`${formatDate(data.date)} · ${data.totalEmployees} employees · ${data.attendanceRate}% attendance`}
+        title={'Hello, ' + user?.fullName.split(' ')[0]}
+        subtitle={d.company + ' · ' + formatDate(d.date)}
+        action={
+          <Link
+            className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white"
+            href="/admin/qr-screen"
+          >
+            Open office QR
+          </Link>
+        }
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="text-center">
-            <p className={`text-4xl font-extrabold ${stat.tone}`}>{stat.value}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-500">{stat.label}</p>
-          </Card>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {(
+          [
+            ['Employees', d.total, '', 'text-primary'],
+            ['Present', d.present, 'Present', 'text-emerald-700'],
+            ['Late', d.late, 'Late', 'text-amber-700'],
+            ['Absent', d.absent, 'Absent', 'text-red-700'],
+            ['On Leave', d.onLeave, 'OnLeave', 'text-violet-700'],
+            ['Not Checked In', d.waiting, 'NotCheckedIn', 'text-slate-600'],
+          ] as const
+        ).map(([label, value, status, color]) => (
+          <Link
+            key={label}
+            href={status ? '/admin/attendance?status=' + status : '/admin/employees?active=1'}
+            className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 hover:ring-blue-400"
+          >
+            <p className="text-sm text-slate-600">{t(label)}</p>
+            <strong className={'text-3xl ' + color}>{value}</strong>
+          </Link>
         ))}
       </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <h2 className="mb-4 font-bold text-slate-900">Last 7 days</h2>
-          <div className="flex h-40 items-end gap-2 sm:gap-3" role="img"
-            aria-label="Bar chart of attendance for the last 7 days">
-            {data.last7Days.map((day) => {
-              const inOffice = day.present + day.late
-              return (
-                <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="text-xs font-bold text-slate-600">{inOffice}</span>
-                  <div className="flex w-full max-w-10 flex-col justify-end overflow-hidden rounded-t-lg bg-slate-100"
-                    style={{ height: '100%' }}>
-                    <div className="bg-amber-400" style={{ height: `${(day.late / maxBar) * 100}%` }} />
-                    <div className="bg-emerald-500" style={{ height: `${(day.present / maxBar) * 100}%` }} />
-                  </div>
-                  <span className="text-[11px] font-medium text-slate-500">
-                    {new Date(`${day.date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short' })}
-                  </span>
-                </div>
-              )
-            })}
+      <div className="my-4 flex flex-wrap gap-x-5 text-sm font-semibold text-primary">
+        <Link href="/admin/employees?add=1">+ Add employee</Link>
+        <Link href="/admin/leave">Review leave ({d.pending})</Link>
+        <Link href="/admin/reports">Export reports</Link>
+        <Link href="/admin/settings">Settings</Link>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Card className="min-w-0 lg:col-span-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2>
+              Attendance today
+              <br />
+              <strong className="text-2xl">
+                {d.attendanceRate === null ? '—' : d.attendanceRate + '%'}
+              </strong>
+            </h2>
+            <Select label="Period" value={view} onChange={(e) => set(e.target.value)}>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+              <option value="monthly">This month</option>
+            </Select>
           </div>
-          <p className="mt-3 flex gap-4 text-xs text-slate-500">
-            <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />Present</span>
-            <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-amber-400" />Late</span>
-          </p>
+          <Chart days={d.days} />
         </Card>
-
         <Card className="lg:col-span-2">
-          <h2 className="mb-2 font-bold text-slate-900">Recent check-ins</h2>
-          {data.recentCheckIns.length === 0
-            ? <EmptyState message="No check-ins yet today." />
-            : (
-              <ul className="divide-y divide-slate-100">
-                {data.recentCheckIns.map((item) => (
-                  <li key={`${item.employeeId}-${item.checkInUtc}`} className="flex items-center gap-3 py-2.5">
-                    <Avatar name={item.employeeName} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-slate-900">{item.employeeName}</p>
-                      <p className="text-xs text-slate-500">
-                        {item.departmentName ?? ''} · {formatTime(item.checkInUtc)}
-                      </p>
-                    </div>
-                    <StatusPill status={item.status as AttendanceStatus} />
-                  </li>
-                ))}
-              </ul>
-            )}
+          <h2>Recent activity</h2>
+          {!d.events.length && <EmptyState message="No scans today." />}
+          {d.events.map((e, i) => (
+            <div className="flex items-center gap-2 py-2 text-sm" key={i}>
+              <Avatar name={e.name} />
+              <span className="min-w-0 flex-1">{e.name}</span>
+              {e.action} {formatTime(e.at)}
+            </div>
+          ))}
+        </Card>
+      </div>
+      <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+        <Card>
+          <h2>By department</h2>
+          {d.departments.map((x) => (
+            <p key={x.name}>
+              {x.name || 'Unassigned'} · {x.present + x.late} in ·{' '}
+              {x.attendanceRate === null ? '—' : x.attendanceRate + '%'}
+            </p>
+          ))}
+          {!d.departments.length && 'No scheduled staff'}
+        </Card>
+        <Card>
+          <h2>Late arrivals</h2>
+          {d.lateNames.join(', ') || 'None today'}
+        </Card>
+        <Card>
+          <h2>Upcoming holidays</h2>
+          {d.holidays.map(([day, name]) => (
+            <p key={day}>
+              {formatDate(day)} · {name}
+            </p>
+          ))}
+          {!d.holidays.length && 'None scheduled'}
         </Card>
       </div>
     </>
-  )
+  );
 }

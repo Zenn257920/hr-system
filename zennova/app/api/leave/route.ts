@@ -1,8 +1,6 @@
 import { requireUser } from '@/lib/auth';
 import { AppError } from '@/lib/errors';
-import {
-  handler, json, optionalString, preflight, readBody, requiredString,
-} from '@/lib/http';
+import { handler, json, optionalString, preflight, readBody, requiredString } from '@/lib/http';
 import { createLeave, getAllLeave } from '@/lib/leave';
 import { isDateOnly } from '@/lib/time';
 
@@ -20,6 +18,7 @@ export const POST = handler(async (req) => {
     startDate,
     endDate,
     type: body.type,
+    half: optionalString(body, 'half', 2),
     reason: optionalString(body, 'reason', 500),
   });
   return json(req, created, 201);

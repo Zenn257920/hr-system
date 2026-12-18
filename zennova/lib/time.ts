@@ -1,25 +1,32 @@
-/**
- * All attendance rules are evaluated in Asia/Yangon time, while timestamps
- * are stored in UTC. Yangon is a fixed UTC+06:30 offset (no DST), so plain
- * offset arithmetic is exact — mirrors HrApi/Common/YangonTime.cs.
- */
-const YANGON_OFFSET_MS = 6.5 * 60 * 60 * 1000;
-
-export function yangonNow(): Date {
-  return new Date(Date.now() + YANGON_OFFSET_MS);
+export const zone = process.env.NEXT_PUBLIC_TIMEZONE || 'Asia/Yangon';
+const clock = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: zone,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+export function localTime(now = new Date()) {
+  return clock.format(now).replace(' ', 'T');
 }
-
-/** Today's date in Yangon as yyyy-MM-dd. */
-export function yangonToday(): string {
-  return yangonNow().toISOString().slice(0, 10);
+export function yangonToday(now = new Date()) {
+  return localTime(now).slice(0, 10);
 }
-
-/** Current Yangon wall-clock time as minutes since midnight. */
-export function yangonMinutesNow(): number {
-  const now = yangonNow();
-  return now.getUTCHours() * 60 + now.getUTCMinutes();
+export function instant(date: string, minutes: number) {
+  // Yangon has no modern DST transitions. Avoid multiple Intl conversions per report row.
+  if (zone === 'Asia/Yangon' && date >= '1970-01-01')
+    return Date.parse(date + 'T00:00Z') + (minutes - 390) * 60000;
+  const wall = Date.parse(date + 'T00:00Z') + minutes * 60000;
+  let utc = wall;
+  for (let i = 0; i < 3; i++) {
+    const delta = wall - Date.parse(localTime(new Date(utc)) + 'Z');
+    if (!delta) break;
+    utc += delta;
+  }
+  return utc;
 }
-
 /** "09:00:00" (Postgres time) -> minutes since midnight. */
 export function timeToMinutes(time: string): number {
   const [h, m] = time.split(':').map(Number);

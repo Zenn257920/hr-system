@@ -12,11 +12,15 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5.8.3"
   },
   "name": "hr-attendance",
@@ -24,6 +28,9 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
+"typecheck":"tsc --noEmit --incremental false",
+"test":"tsx --test tests/*.test.ts",
+"e2e":"playwright test",
     "start": "next start"
   },
   "version": "1.0.0"

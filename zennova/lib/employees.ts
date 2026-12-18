@@ -1,3 +1,4 @@
+import { isDateOnly, yangonToday } from './time';
 import bcrypt from 'bcryptjs';
 import { db } from './db';
 import { ROLES, enumValue } from './enums';
@@ -5,7 +6,7 @@ import { AppError } from './errors';
 import { toDepartment, toEmployee, toShift } from './mappers';
 
 const WITH_RELATIONS = `
-  SELECT e.*, d."Name" AS "DepartmentName", s."Name" AS "ShiftName"
+  SELECT e.*,e."Joined"::text AS joined,e."Ended"::text AS ended, d."Name" AS "DepartmentName", s."Name" AS "ShiftName"
   FROM "Employees" e
   LEFT JOIN "Departments" d ON d."Id" = e."DepartmentId"
   LEFT JOIN "Shifts" s ON s."Id" = e."ShiftId"`;
@@ -16,10 +17,7 @@ async function findEmployee(id: number) {
   return rows[0];
 }
 
-async function ensureDepartmentAndShiftExist(
-  departmentId: number | null,
-  shiftId: number | null,
-) {
+async function ensureDepartmentAndShiftExist(departmentId: number | null, shiftId: number | null) {
   const sql = db();
   if (departmentId !== null) {
     const rows = await sql`SELECT 1 FROM "Departments" WHERE "Id" = ${departmentId}`;
@@ -39,8 +37,7 @@ export async function listEmployees(filters: {
   const sql = db();
   const search = filters.search?.trim().toLowerCase() || null;
   const departmentId = filters.departmentId ? Number(filters.departmentId) : null;
-  const isActive =
-    filters.isActive === 'true' ? true : filters.isActive === 'false' ? false : null;
+  const isActive = filters.isActive === 'true' ? true : filters.isActive === 'false' ? false : null;
   const rows = await sql.query(
     `${WITH_RELATIONS}
      WHERE ($1::text IS NULL OR lower(e."FullName") LIKE '%' || $1 || '%' OR e."Email" LIKE '%' || $1 || '%')
@@ -57,6 +54,8 @@ export async function getEmployee(id: number) {
 }
 
 export interface EmployeeInput {
+  joined?: string;
+  ended?: string;
   fullName: string;
   role: unknown;
   position: string;
@@ -64,6 +63,13 @@ export interface EmployeeInput {
   shiftId: number | null;
 }
 
+function dates(input: EmployeeInput) {
+  if (
+    (input.joined && !isDateOnly(input.joined)) ||
+    (input.ended && (!isDateOnly(input.ended) || input.ended < (input.joined || '')))
+  )
+    throw AppError.badRequest('Invalid employment dates.');
+}
 function roleValue(role: unknown): number {
   if (role === undefined || role === null) return 1; // Employee (DTO default)
   const value = enumValue(ROLES, role);
@@ -75,6 +81,7 @@ export async function createEmployee(
   input: EmployeeInput & { email: string; tempPassword: string },
 ) {
   const sql = db();
+  dates(input);
   const email = input.email.trim().toLowerCase();
   const existing = await sql`SELECT 1 FROM "Employees" WHERE "Email" = ${email}`;
   if (existing[0]) throw AppError.conflict('An account with this email already exists.');
@@ -83,9 +90,9 @@ export async function createEmployee(
   const hash = await bcrypt.hash(input.tempPassword, 11);
   const rows = await sql`
     INSERT INTO "Employees"
-      ("FullName", "Email", "PasswordHash", "Role", "Position",
+      ("Joined","Ended","FullName", "Email", "PasswordHash", "Role", "Position",
        "DepartmentId", "ShiftId", "IsActive", "CreatedAtUtc")
-    VALUES (${input.fullName.trim()}, ${email}, ${hash}, ${roleValue(input.role)},
+    VALUES (${input.joined || yangonToday()},${input.ended || null},${input.fullName.trim()}, ${email}, ${hash}, ${roleValue(input.role)},
             ${input.position.trim()}, ${input.departmentId}, ${input.shiftId},
             true, now())
     RETURNING "Id"`;
@@ -94,10 +101,13 @@ export async function createEmployee(
 
 export async function updateEmployee(id: number, input: EmployeeInput & { isActive: boolean }) {
   await ensureDepartmentAndShiftExist(input.departmentId, input.shiftId);
-  await findEmployee(id);
+  dates(input);
+  const previous = await findEmployee(id);
   await db()`
     UPDATE "Employees" SET
-      "FullName" = ${input.fullName.trim()},
+      "Version"="Version"+CASE WHEN "Role"<>${roleValue(input.role)} OR "IsActive"<>${input.isActive} THEN 1 ELSE 0 END,
+ "Joined"=${input.joined || previous.joined},"Ended"=${input.ended || (!input.isActive ? previous.ended || yangonToday() : null)},
+ "FullName" = ${input.fullName.trim()},
       "Role" = ${roleValue(input.role)},
       "Position" = ${input.position.trim()},
       "DepartmentId" = ${input.departmentId},
@@ -110,7 +120,7 @@ export async function updateEmployee(id: number, input: EmployeeInput & { isActi
 export async function deactivateEmployee(id: number) {
   // Deactivate instead of delete so attendance history stays intact.
   await findEmployee(id);
-  await db()`UPDATE "Employees" SET "IsActive" = false WHERE "Id" = ${id}`;
+  await db()`UPDATE "Employees" SET "IsActive" = false,"Version"="Version"+1,"Ended"=coalesce("Ended",${yangonToday()}) WHERE "Id" = ${id}`;
 }
 
 export async function listDepartments() {

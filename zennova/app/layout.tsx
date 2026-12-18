@@ -1,9 +1,10 @@
-import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
-import { Providers } from '../ui/Providers'
-import './globals.css'
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { Providers } from '../ui/Providers';
+import './globals.css';
 
-export const metadata: Metadata = { title: 'HR Attendance' }
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+export const metadata: Metadata = { title: 'HR Attendance' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -20,5 +21,5 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Providers>{children}</Providers>
       </body>
     </html>
-  )
+  );
 }
