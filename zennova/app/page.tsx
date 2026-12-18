@@ -9,7 +9,7 @@ export default function RootPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
   useEffect(() => {
-    if (!loading) router.replace(!user ? '/login' : user.role === 'Admin' ? '/admin' : '/home')
+    if (!loading) router.replace(!user ? '/login' : user.role === 'Admin' ? '/admin' : user.role === 'Display' ? '/admin/qr-screen' : '/home')
   }, [loading, user, router])
   return <Spinner />
 }

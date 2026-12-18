@@ -96,10 +96,10 @@ export function DashboardPage() {
           <Link
             key={label}
             href={status ? '/admin/attendance?status=' + status : '/admin/employees?active=1'}
-            className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 hover:ring-blue-400"
+            className="rounded-[14px] bg-white p-4 ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-blue-300"
           >
             <p className="text-sm text-slate-600">{t(label)}</p>
-            <strong className={'text-3xl ' + color}>{value}</strong>
+            <strong className={'block text-[32px] font-bold tabular-nums ' + color}>{value}</strong>
           </Link>
         ))}
       </div>
@@ -125,7 +125,12 @@ export function DashboardPage() {
               <option value="monthly">This month</option>
             </Select>
           </div>
-          <Chart days={d.days} />
+          <div className="flex items-center gap-4 py-2"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={'Attendance '+(d.attendanceRate??0)+'%'}>
+<circle cx="42" cy="42" r="34" fill="none" stroke="#e2e8f0" strokeWidth="10"/>
+<circle cx="42" cy="42" r="34" fill="none" stroke="#059669" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${((d.attendanceRate??0)/100)*213.6} 213.6`} transform="rotate(-90 42 42)"/>
+<text x="42" y="47" textAnchor="middle" fontSize="16" fontWeight="700" fill="currentColor">{d.attendanceRate===null?'—':d.attendanceRate+'%'}</text></svg>
+<p className="text-sm text-slate-500">{t('Attendance rate')}<br/><span className="font-semibold text-slate-800">{d.present+d.late} / {d.total}</span></p></div>
+<Chart days={d.days} />
         </Card>
         <Card className="lg:col-span-2">
           <h2>Recent activity</h2>
@@ -139,7 +144,8 @@ export function DashboardPage() {
           ))}
         </Card>
       </div>
-      <div className="mt-4 grid gap-4 text-sm md:grid-cols-3">
+      <div className="mt-4 grid gap-4 text-sm md:grid-cols-2 xl:grid-cols-4">
+        <Card><h2>Pending leave</h2><p className="text-3xl font-bold tabular-nums">{d.pending}</p><Link className="font-semibold text-primary" href="/admin/leave">Review requests</Link></Card>
         <Card>
           <h2>By department</h2>
           {d.departments.map((x) => (

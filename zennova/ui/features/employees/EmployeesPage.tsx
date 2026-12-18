@@ -112,7 +112,11 @@ export function EmployeesPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {rows.slice(current * 20, current * 20 + 20).map((employee) => (
-              <li key={employee.id} className="flex items-center gap-3 py-3">
+              <li
+                key={employee.id}
+                className="flex cursor-pointer items-center gap-3 py-3"
+                onClick={() => showProfile(employee)}
+              >
                 <Avatar name={employee.fullName} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-slate-900">
@@ -135,7 +139,13 @@ export function EmployeesPage() {
                     {employee.shiftName}
                   </p>
                 </div>
-                <Button variant="ghost" onClick={() => setEditing(employee)}>
+                <Button
+                  variant="ghost"
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setEditing(employee);
+                  }}
+                >
                   Edit
                 </Button>
               </li>
@@ -143,7 +153,16 @@ export function EmployeesPage() {
           </ul>
         )}
       </Card>
-      {profile && <Profile employee={profile} close={() => showProfile(null)} />}
+      {profile && (
+        <Profile
+          employee={profile}
+          close={() => showProfile(null)}
+          onEdit={() => {
+            setEditing(profile);
+            showProfile(null);
+          }}
+        />
+      )}
       {editing && (
         <EmployeeModal
           employee={editing === 'new' ? null : editing}
@@ -200,6 +219,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
   return (
     <Modal title={employee ? 'Edit employee' : 'Add employee'} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
+        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Account</h3>
         <Input
           label="Full name"
           required
@@ -225,6 +245,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             placeholder="Employee changes it after first login"
           />
         )}
+        <h3 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">Work</h3>
         <div className="grid grid-cols-2 gap-3">
           <Input
             label="Joining date"
@@ -245,6 +266,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
           >
             <option value="Employee">Employee</option>
             <option value="Admin">Admin</option>
+            <option value="Display">Display (QR kiosk only)</option>
           </Select>
           <Input
             label="Position"

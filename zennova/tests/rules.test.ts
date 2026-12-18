@@ -5,6 +5,7 @@ import { instant, yangonToday } from '../lib/time';
 import { createQrToken, validateQrToken } from '../lib/qr';
 import { csv } from '../ui/lib/export';
 import { totals } from '../lib/dashboard';
+import { roleAllowed, ROLES } from '../lib/enums';
 import type { AttendanceRecord } from '../ui/types';
 const date = '2026-12-18';
 const e = {
@@ -77,4 +78,15 @@ test('attendance rate excludes approved leave and future staff', () => {
     (status) => ({ ...row, status }),
   );
   assert.equal(totals(list).attendanceRate, 50);
+});
+
+test('display role is kiosk-only', () => {
+  assert.equal(ROLES.indexOf('Display'), 2);
+  assert.equal(roleAllowed('Display', ['Admin', 'Display']), true); // QR current
+  assert.equal(roleAllowed('Display', 'Admin'), false);
+  assert.equal(roleAllowed('Display', 'Employee'), false);
+  assert.equal(roleAllowed('Display'), false); // default: admin/employee APIs forbidden
+  assert.equal(roleAllowed('Display', undefined, true), true); // session identity only
+  assert.equal(roleAllowed('Admin'), true);
+  assert.equal(roleAllowed('Employee'), true);
 });

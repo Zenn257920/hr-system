@@ -4,8 +4,8 @@ import { handler, json, preflight } from '@/lib/http';
 import { createQrToken } from '@/lib/qr';
 
 export const OPTIONS = preflight;
-// Office screen stays logged in as Admin; employees can never mint a token.
+// Office screen: Admin or dedicated Display (kiosk) account only.
 export const GET = handler(async (req) => {
-  await requireUser(req, 'Admin');
+  await requireUser(req, ['Admin', 'Display']);
   return json(req, createQrToken((await policy()).qrSeconds));
 });

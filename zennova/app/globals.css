@@ -3,15 +3,16 @@
 @theme {
   --color-primary: #2563eb;
   --color-primary-dark: #1d4ed8;
-  --color-navy: #0f2242;
-  --color-navy-light: #1b3560;
+  --color-navy: #0f172a;
+  --color-navy-light: #1e293b;
   --color-accent: #ea580c;
   --color-surface: #f8fafc;
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Myanmar', system-ui, sans-serif;
+  --font-sans: Inter, 'Noto Sans Myanmar', system-ui, sans-serif;
 }
 
 body {
-  @apply bg-surface text-slate-800 antialiased;
+  @apply bg-surface text-slate-900 antialiased;
+  font-size:14px; font-variant-numeric: tabular-nums;
   font-family: var(--font-sans);
 }
 
@@ -50,25 +51,17 @@ nav.fixed {
 nav.fixed > div {
   overflow-x: auto;
 }
-nav.fixed a {
-  min-width: 64px;
-}
+nav.fixed a { min-width:0; }
 aside {
   overflow-y: auto;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-white: #162940;
-  --color-surface: #0a1728;
-  --color-slate-50: #20334b;
-  --color-slate-100: #263e57;
-  --color-slate-200: #38516d;
-  --color-slate-400: #abc0da;
-  --color-slate-500: #b6c8df;
-  --color-slate-600: #c4d6ec;
-  --color-slate-700: #dae5f2;
-  --color-slate-800: #eef4ff;
-  --color-slate-900: #f5f9ff;
+  --color-primary:#60a5fa; --color-primary-dark:#93c5fd;
+  --color-white:#172033; --color-surface:#0b1120;
+  --color-slate-50:#1e293b; --color-slate-100:#1e293b; --color-slate-200:#334155;
+  --color-slate-400:#94a3b8; --color-slate-500:#94a3b8; --color-slate-600:#cbd5e1;
+  --color-slate-700:#e2e8f0; --color-slate-800:#f1f5f9; --color-slate-900:#f1f5f9;
 }
 [data-theme='dark'] .text-white {
   color: white;
@@ -166,11 +159,14 @@ html[lang='my'] body {
   line-height: 1.85;
 }
 html[lang='my'] nav a {
-  min-width: 92px;
+  min-width: 0;
   line-height: 1.8;
 }
 @media (max-width: 639px) {
-  nav.fixed a {
-    min-width: 74px;
-  }
+  nav.fixed a { min-width:0; }
 }
+
+/* redesign-v3 tokens */
+:root{--radius-card:14px;--radius-control:9px;--shadow-card:0 1px 2px rgb(15 23 42/.04),0 1px 3px rgb(15 23 42/.06)}
+section.rounded-2xl{border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
+button,a,input,select{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,transform .18s}
