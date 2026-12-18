@@ -1,58 +1,63 @@
-import { getForDate } from './attendance';
+import { getRange } from './attendance';
 import { db } from './db';
-import { ATTENDANCE_STATUSES } from './enums';
-import { addDays, yangonToday } from './time';
-
-export async function getDashboardToday() {
-  const today = yangonToday();
-  const rows = await getForDate(today);
-
-  const count = (list: typeof rows, status: string) =>
-    list.filter((r) => r.status === status).length;
-  const present = count(rows, 'Present');
-  const late = count(rows, 'Late');
-  const total = rows.length;
-  const attendanceRate =
-    total === 0 ? 0 : Math.round(((present + late) * 1000) / total) / 10;
-
-  const last7Days = [];
-  for (let offset = 6; offset >= 0; offset--) {
-    const date = addDays(today, -offset);
-    const dayRows = offset === 0 ? rows : await getForDate(date);
-    last7Days.push({
-      date,
-      present: count(dayRows, 'Present'),
-      late: count(dayRows, 'Late'),
-      absent: count(dayRows, 'Absent'),
-      onLeave: count(dayRows, 'OnLeave'),
-    });
-  }
-
-  const recent = await db()`
-    SELECT a."EmployeeId", e."FullName" AS "EmployeeName",
-           d."Name" AS "DepartmentName", a."CheckInUtc", a."Status"
-    FROM "AttendanceRecords" a
-    JOIN "Employees" e ON e."Id" = a."EmployeeId"
-    LEFT JOIN "Departments" d ON d."Id" = e."DepartmentId"
-    WHERE a."WorkDate" = ${today}::date AND a."CheckInUtc" IS NOT NULL
-    ORDER BY a."Id" DESC
-    LIMIT 8`;
-
+import { policy } from './policy';
+import { yangonToday, addDays, monthRange } from './time';
+import type { AttendanceRecord } from '../ui/types';
+export function totals(rows: AttendanceRecord[]) {
+  const count = (s: string) => rows.filter((r) => r.status === s).length;
+  const present = count('Present'),
+    late = count('Late'),
+    absent = count('Absent'),
+    onLeave = count('OnLeave'),
+    waiting = count('NotCheckedIn');
+  const expected = present + late + absent + waiting;
   return {
-    date: today,
-    totalEmployees: total,
     present,
     late,
-    absent: count(rows, 'Absent'),
-    onLeave: count(rows, 'OnLeave'),
-    attendanceRate,
-    last7Days,
-    recentCheckIns: recent.map((a) => ({
-      employeeId: a.EmployeeId as number,
-      employeeName: (a.EmployeeName as string) ?? '',
-      departmentName: (a.DepartmentName as string | null) ?? null,
-      checkInUtc: new Date(a.CheckInUtc as string).toISOString(),
-      status: ATTENDANCE_STATUSES[a.Status as number] ?? String(a.Status),
-    })),
+    absent,
+    onLeave,
+    waiting,
+    attendanceRate: expected ? Math.round(((present + late) * 1000) / expected) / 10 : null,
+  };
+}
+export async function getDashboardToday(view: string | null) {
+  const today = yangonToday(),
+    from = view === 'monthly' ? monthRange(null).from : addDays(today, view === '30' ? -29 : -6);
+  const [range, p, [counts]] = await Promise.all([
+    getRange(from, today),
+    policy(),
+    db()`SELECT (SELECT count(*)::int FROM "Employees" WHERE "IsActive" AND "Role"=1) AS total,(SELECT count(*)::int FROM "LeaveRequests" WHERE "Status"=0) AS pending`,
+  ]);
+  const rows = range.filter((r) => r.workDate === today);
+  const days = [];
+  for (let date = from; date <= today; date = addDays(date, 1))
+    days.push({ date, ...totals(range.filter((r) => r.workDate === date)) });
+  const departments = Array.from(new Set(rows.map((r) => r.departmentName))).map((name) => ({
+    name,
+    ...totals(rows.filter((r) => r.departmentName === name)),
+  }));
+  const events = rows
+    .flatMap((r) =>
+      [r.checkInUtc, r.checkOutUtc].flatMap((at, i) =>
+        at ? [{ name: r.employeeName, at, action: i ? 'Out' : 'In' }] : [],
+      ),
+    )
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 8);
+  return {
+    date: today,
+    days,
+    departments,
+    events,
+    company: p.company,
+    logo: p.logo,
+    total: Number(counts.total),
+    pending: Number(counts.pending),
+    ...totals(rows),
+    lateNames: rows.filter((r) => r.status === 'Late').map((r) => r.employeeName),
+    holidays: Object.entries(p.holidays)
+      .filter(([d]) => d >= today)
+      .sort()
+      .slice(0, 5),
   };
 }

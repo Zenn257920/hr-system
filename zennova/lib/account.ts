@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { createToken } from './auth';
+import { beginSession } from './session';
 import { db } from './db';
 import { AppError } from './errors';
 import { toCurrentUser } from './mappers';
@@ -26,9 +26,7 @@ export async function login(email: string, password: string) {
     throw AppError.unauthorized('Email or password is incorrect.');
   }
 
-  const user = toCurrentUser(employee);
-  const { token, expiresAtUtc } = await createToken(user);
-  return { token, expiresAtUtc, user };
+  return beginSession(employee);
 }
 
 export async function getMe(employeeId: number) {
@@ -50,5 +48,7 @@ export async function changePassword(
     throw AppError.badRequest('Current password is incorrect.');
   }
   const hash = await bcrypt.hash(newPassword, 11);
-  await sql`UPDATE "Employees" SET "PasswordHash" = ${hash} WHERE "Id" = ${employeeId}`;
+  const changed =
+    await sql`UPDATE "Employees" SET "PasswordHash" = ${hash},"Version"="Version"+1,"ResetDigest"=NULL WHERE "Id" = ${employeeId} AND "PasswordHash"=${rows[0].PasswordHash} RETURNING "Id"`;
+  if (!changed.length) throw AppError.conflict('Your password has already changed.');
 }

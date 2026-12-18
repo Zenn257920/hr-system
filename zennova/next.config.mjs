@@ -1,3 +1,3 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextConfig = { distDir: process.env.HR_QA === '1' ? '.next-qa' : '.next' };
 export default nextConfig;

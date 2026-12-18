@@ -1,31 +1,61 @@
-'use client'
+'use client';
 
-import { useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button, Card, Input } from '../../components/ui'
-import { BrandLogo } from '../../components/ui/BrandLogo'
-import { apiErrorMessage } from '../../lib/apiClient'
-import { useAuth } from './AuthContext'
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button, Card, Input } from '../../components/ui';
+import { Switches } from '../../components/Preferences';
+import { BrandLogo } from '../../components/ui/BrandLogo';
+import { apiClient, apiErrorMessage } from '../../lib/apiClient';
+import { useAuth } from './AuthContext';
 
 export function LoginPage() {
-  const { login } = useAuth()
-  const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { login } = useAuth();
+  const router = useRouter();
+  const [mode, setMode] = useState('login');
+  const [token, saveToken] = useState('');
+  const [notice, say] = useState('');
+  useEffect(() => {
+    if (location.hash.startsWith('#reset=')) {
+      saveToken(location.hash.slice(7));
+      setMode('reset');
+      history.replaceState(null, '', '/login');
+    }
+  }, []);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('expired'))
+      setError('Session expired. Please sign in again.');
+  }, []);
   async function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    setError('')
-    setBusy(true)
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setBusy(true);
     try {
-      const user = await login(email.trim(), password)
-      router.replace(user.role === 'Admin' ? '/admin' : '/home')
+      if (mode !== 'login') {
+        await apiClient.post(
+          '/api/auth/recovery',
+          mode === 'reset' ? { token, newPassword: password } : { email },
+        );
+        say(
+          mode === 'reset'
+            ? 'Password updated. Sign in again.'
+            : 'If eligible, check your email for a link. Contact HR if no message arrives.',
+        );
+        setPassword('');
+        setMode('login');
+        return;
+      }
+      const user = await login(email.trim(), password);
+      router.replace(user.role === 'Admin' ? '/admin' : '/home');
     } catch (err) {
-      setError(apiErrorMessage(err))
+      setError(apiErrorMessage(err));
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
@@ -41,31 +71,63 @@ export function LoginPage() {
           <p className="mt-1 text-xs font-semibold tracking-wide text-blue-300">by Zennova</p>
         </div>
         <Card>
+          <Switches />
           <form onSubmit={onSubmit} className="space-y-4">
-            <Input label="Email" type="email" autoComplete="email" required
-              value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.local" />
-            <Input label="Password" type="password" autoComplete="current-password" required
-              value={password} onChange={(e) => setPassword(e.target.value)} />
+            {notice && <p role="status">{notice}</p>}
+            {mode !== 'reset' && (
+              <Input
+                label="Email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.local"
+              />
+            )}
+            {mode !== 'forgot' && (
+              <Input
+                label={mode === 'reset' ? 'New password' : 'Password'}
+                type="password"
+                minLength={mode === 'reset' ? 8 : undefined}
+                autoComplete={mode === 'reset' ? 'new-password' : 'current-password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
             {error && (
-              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+              <p
+                role="alert"
+                className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+              >
                 {error}
               </p>
             )}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy
+                ? 'Please wait…'
+                : mode === 'reset'
+                  ? 'Reset password'
+                  : mode === 'forgot'
+                    ? 'Request reset link'
+                    : 'Sign in'}
             </Button>
           </form>
-          {/* Demo credentials exist only in local development seeds. */}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-              <p className="font-semibold text-slate-600">Demo accounts (local dev only)</p>
-              <p>Admin — admin@company.local / Admin123!</p>
-              <p>Employee — aung@company.local / Employee123!</p>
-            </div>
-          )}
+          <button
+            className="mt-2 min-h-11 text-sm font-semibold text-primary"
+            disabled={busy}
+            onClick={() => {
+              setMode(mode === 'login' ? 'forgot' : 'login');
+              setPassword('');
+              say('');
+              setError('');
+            }}
+          >
+            {mode === 'login' ? 'Forgot password?' : 'Back to sign in'}
+          </button>
         </Card>
       </div>
     </main>
-  )
+  );
 }
