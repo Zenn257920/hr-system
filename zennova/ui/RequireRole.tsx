@@ -8,14 +8,14 @@ import { useAuth } from './features/auth/AuthContext'
 import type { Role } from './types'
 
 /** Role guard + app shell: sends each role to its own home when it wanders. */
-export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+export function RequireRole({ role, children, bare = false }: { role: Role | Role[]; children: ReactNode; bare?: boolean }) {
   const { user, loading } = useAuth()
   const router = useRouter()
   useEffect(() => {
     if (loading) return
     if (!user) router.replace('/login')
-    else if (user.role !== role) router.replace(user.role === 'Admin' ? '/admin' : '/home')
+    else if (!(Array.isArray(role) ? role : [role]).includes(user.role)) router.replace(user.role === 'Admin' ? '/admin' : user.role === 'Display' ? '/admin/qr-screen' : '/home')
   }, [loading, user, role, router])
-  if (loading || !user || user.role !== role) return <Spinner />
-  return <AppLayout>{children}</AppLayout>
+  if (loading || !user || !(Array.isArray(role) ? role : [role]).includes(user.role)) return <Spinner />
+  return bare ? <>{children}</> : <AppLayout>{children}</AppLayout>
 }

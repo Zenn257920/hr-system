@@ -5,7 +5,7 @@ import { QrScreenPage } from '../../../ui/features/qr-screen/QrScreenPage'
 
 export default function Page() {
   return (
-    <RequireRole role="Admin">
+    <RequireRole role={['Admin', 'Display']} bare>
       <QrScreenPage />
     </RequireRole>
   )

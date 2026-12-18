@@ -1,7 +1,7 @@
 'use client';
 
 import { usePrefs } from '../Preferences';
-import { useState, useId } from 'react';
+import { useState, useId, useEffect, useRef } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { initials } from '../../lib/format';
 import type { AttendanceStatus, LeaveStatus } from '../../types';
@@ -22,7 +22,7 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   }[variant];
   return (
     <button
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[9px] px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}
       {...props}
       children={typeof props.children === 'string' ? t(props.children) : props.children}
     />
@@ -42,7 +42,7 @@ export function Input({ label, id, className = '', ...props }: InputProps) {
         {t(label)}
         <input
           id={inputId}
-          className={`mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 ${className}`}
+          className={`mt-1 min-h-11 w-full rounded-[9px] border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 ${className}`}
           {...props}
           type={show ? 'text' : props.type}
           style={props.type === 'password' ? { paddingRight: 68 } : props.style}
@@ -72,7 +72,7 @@ export function Select({
     <label className="block text-sm font-medium text-slate-700">
       {t(label)}
       <select
-        className="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900"
+        className="mt-1 min-h-11 w-full rounded-[9px] border border-slate-200 bg-white px-3 py-2 text-base text-slate-900"
         {...props}
       >
         {children}
@@ -84,7 +84,7 @@ export function Select({
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <section
-      className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 sm:p-5 ${className}`}
+      className={`rounded-[14px] bg-white p-4 ring-1 ring-slate-200 sm:p-5 ${className}`}
     >
       {children}
     </section>
@@ -149,8 +149,10 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const ref=useRef<HTMLDivElement>(null);
+  useEffect(()=>{const prev=document.activeElement as HTMLElement;ref.current?.querySelector<HTMLElement>('button')?.focus();const h=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};addEventListener('keydown',h);return()=>{removeEventListener('keydown',h);prev?.focus()}},[onClose]);
   return (
-    <div
+    <div ref={ref}
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -197,7 +199,7 @@ export function PageHeader({
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{t(title)}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{t(title)}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {action}

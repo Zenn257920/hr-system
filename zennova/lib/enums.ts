@@ -2,7 +2,7 @@
  * Enum values are stored as integers in Postgres (EF Core default) and sent
  * as strings in JSON (JsonStringEnumConverter). This is the single mapping.
  */
-export const ROLES = ['Admin', 'Employee'] as const;
+export const ROLES = ['Admin', 'Employee', 'Display'] as const;
 export const ATTENDANCE_STATUSES = [
   'Present',
   'Late',
@@ -31,4 +31,10 @@ export function enumValue<T extends readonly string[]>(
   if (typeof name !== 'string') return undefined;
   const index = values.indexOf(name as T[number]);
   return index >= 0 ? index : undefined;
+}
+
+/** Display is a kiosk-only role: allowed only where explicitly listed. */
+export function roleAllowed(role: Role, required?: Role | Role[], allowDisplay = false): boolean {
+  if (required) return (Array.isArray(required) ? required : [required]).includes(role);
+  return role !== 'Display' || allowDisplay;
 }

@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useContext, createContext, type ReactNode } from 'react';
 const labels: Record<string, string> = {
-  Dashboard: 'ခြုံငုံသုံးသပ်ချက်',
+  More: 'နောက်ထပ်', Workspace:'အလုပ်ခွင်', Management:'စီမံခန့်ခွဲမှု', Insights:'သုံးသပ်ချက်', System:'စနစ်',
+  'QR Screen':'QR မျက်နှာပြင်', 'Leave Requests':'ခွင့်တောင်းခံမှုများ',  Dashboard: 'ခြုံငုံသုံးသပ်ချက်',
   Attendance: 'အလုပ်တက်ရောက်မှု',
   Employees: 'ဝန်ထမ်းများ',
   Leave: 'ခွင့်',

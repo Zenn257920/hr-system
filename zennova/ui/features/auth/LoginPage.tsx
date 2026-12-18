@@ -51,7 +51,7 @@ export function LoginPage() {
         return;
       }
       const user = await login(email.trim(), password);
-      router.replace(user.role === 'Admin' ? '/admin' : '/home');
+      router.replace(user.role === 'Admin' ? '/admin' : user.role === 'Display' ? '/admin/qr-screen' : '/home');
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
@@ -60,15 +60,22 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-navy px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center text-white">
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between" aria-hidden>
+        <div className="flex items-center gap-3"><BrandLogo size={48} /><strong>Zennova HR</strong></div>
+        <div><div className="mb-8 grid w-56 grid-cols-3 gap-3">{[0,1,2,3,4,5].map(i=><span key={i} className={`h-16 rounded-[14px] ${i%3?'bg-white/10':'bg-primary'}`} />)}</div>
+        <h2 className="max-w-md text-4xl font-semibold leading-tight">Attendance, leave and reports in one calm workspace.</h2>
+        <p className="mt-4 max-w-md text-slate-300">QR check-in for your whole team, with clear daily records.</p></div>
+        <p className="text-sm text-slate-400">by Zennova</p>
+      </section>
+      <section className="flex items-center justify-center bg-surface px-4 py-10"><div className="w-full max-w-md">
+        <div className="mb-6 text-center lg:text-left">
           <span className="mb-3 flex justify-center">
             <BrandLogo size={72} />
           </span>
           <h1 className="text-3xl font-extrabold">HR Attendance</h1>
-          <p className="mt-1 text-sm text-blue-200">QR check-in for your whole team</p>
-          <p className="mt-1 text-xs font-semibold tracking-wide text-blue-300">by Zennova</p>
+          <p className="mt-1 text-sm text-slate-500">QR check-in for your whole team</p>
+          <p className="mt-1 text-xs font-semibold tracking-wide text-primary">by Zennova</p>
         </div>
         <Card>
           <Switches />
@@ -127,7 +134,7 @@ export function LoginPage() {
             {mode === 'login' ? 'Forgot password?' : 'Back to sign in'}
           </button>
         </Card>
-      </div>
+      </div></section>
     </main>
   );
 }

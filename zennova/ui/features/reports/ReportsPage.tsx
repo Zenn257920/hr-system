@@ -194,19 +194,19 @@ export function ReportsPage() {
           ))}
         </Select>
       </div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        {['CSV', 'Excel', 'Print / PDF'].map((v, i) => (
-          <Button
-            key={v}
-            variant={i ? 'ghost' : 'primary'}
-            disabled={sheet.length < 2}
-            onClick={() =>
-              i === 2 ? window.print() : download('attendance-' + from, sheet, i === 1)
-            }
-          >
-            {v}
-          </Button>
-        ))}
+      <div className="no-print mb-4 flex flex-wrap items-center gap-3">
+        <details className="relative">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-[9px] bg-primary px-4 text-sm font-semibold text-white">Export ▾</summary>
+          <div className="absolute z-20 mt-2 w-48 rounded-[14px] bg-white p-2 shadow-xl ring-1 ring-slate-200">
+            {['CSV', 'Excel', 'Print / PDF'].map((v, i) => (
+              <button key={v} type="button" disabled={sheet.length < 2}
+                className="flex min-h-11 w-full items-center rounded-[9px] px-3 text-left text-sm hover:bg-slate-50 disabled:opacity-50"
+                onClick={() => i === 2 ? window.print() : download('attendance-' + from, sheet, i === 1)}>{v}</button>
+            ))}
+          </div>
+        </details>
+        <span className="text-sm text-slate-500">{from} – {to} · {mode}</span>
+        {mode === 'Payroll preview' && <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">Preview only — not finalized payroll</span>}
       </div>
       <Card>
         {q.isLoading ? (

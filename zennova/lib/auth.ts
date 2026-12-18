@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import { db, requireSecret } from './db';
 import { AppError } from './errors';
-import type { Role } from './enums';
+import { ROLES, roleAllowed, type Role } from './enums';
 
 export interface TokenUser {
   id: number;
@@ -46,7 +46,7 @@ export async function createToken(
  * Reads the logged-in employee from the Bearer token.
  * Pass a role to require it (403 when the token has the other role).
  */
-export async function requireUser(req: Request, role?: Role): Promise<TokenUser> {
+export async function requireUser(req: Request, role?: Role | Role[], allowDisplay = false): Promise<TokenUser> {
   const header = req.headers.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) throw AppError.unauthorized('Your session is invalid. Please log in again.');
@@ -65,13 +65,13 @@ export async function requireUser(req: Request, role?: Role): Promise<TokenUser>
 
   const id = Number(payload.sub);
   const userRole = payload.role as Role;
-  if (!Number.isInteger(id) || (userRole !== 'Admin' && userRole !== 'Employee')) {
+  if (!Number.isInteger(id) || !ROLES.includes(userRole)) {
     throw AppError.unauthorized('Your session is invalid. Please log in again.');
   }
   const [active] = await db()`SELECT 1 FROM hr_sessions h JOIN "Employees" e ON e."Id"=h.employee
     WHERE h.id=${payload.sid as string}::uuid AND h.employee=${id} AND h.expires>now()
-    AND e."Version"=h.version AND e."IsActive" AND e."Role"=${userRole === 'Admin' ? 0 : 1}`;
+    AND e."Version"=h.version AND e."IsActive" AND e."Role"=${ROLES.indexOf(userRole)}`;
   if (!active) throw AppError.unauthorized('Session expired. Please sign in again.');
-  if (role && userRole !== role) throw AppError.forbidden();
+  if (!roleAllowed(userRole, role, allowDisplay)) throw AppError.forbidden();
   return { id, role: userRole };
 }

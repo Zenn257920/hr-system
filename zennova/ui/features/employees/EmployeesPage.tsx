@@ -245,6 +245,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
           >
             <option value="Employee">Employee</option>
             <option value="Admin">Admin</option>
+            <option value="Display">Display (QR kiosk only)</option>
           </Select>
           <Input
             label="Position"

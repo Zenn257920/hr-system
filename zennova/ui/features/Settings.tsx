@@ -102,8 +102,11 @@ export function Settings() {
   return (
     <>
       <PageHeader title="Settings" subtitle={'Business time · ' + zone} />
-      <div className="grid gap-4 text-sm md:grid-cols-2">
-        <Card>
+      <nav aria-label="Settings categories" className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:sticky lg:top-20">
+{['General','Attendance','Leave','QR and location','Schedule','Audit'].map(c=><a key={c} href={'#settings-'+c.toLowerCase().replaceAll(' ','-')} className="min-h-11 shrink-0 rounded-full bg-white px-4 py-2.5 text-sm font-semibold ring-1 ring-slate-200 hover:ring-blue-300">{c}</a>)}
+</nav>
+<div className="grid gap-4 text-sm md:grid-cols-2">
+        <Card><h2 id="settings-general" className="mb-1 text-base font-semibold">General</h2><p className="mb-4 text-slate-500">Company, working days, holidays, leave and QR rules.</p>
           <form className="space-y-4" onSubmit={(e) => submit(e)}>
             <Input label="Company" name="company" required defaultValue={p.company} />
             <Input label="Local logo path" name="logo" defaultValue={p.logo} />
@@ -140,7 +143,7 @@ export function Settings() {
           </form>
         </Card>
         <div className="space-y-4">
-          <Card>
+          <Card><h2 id="settings-schedule" className="mb-4 text-base font-semibold">Attendance schedule</h2>
             <Select
               label="Working schedule"
               value={id}
@@ -182,7 +185,7 @@ export function Settings() {
             </form>
           </Card>
           <Card>
-            <h2>Audit history</h2>
+            <h2 id="settings-audit" className="text-base font-semibold">Audit history</h2>
             {[...(q.data?.audit ?? []), ...(q.data?.logs ?? [])].map((r, i) => (
               <details key={i} className="border-b border-slate-100 py-3">
                 <summary>

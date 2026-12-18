@@ -1,6 +1,6 @@
 // Types matching the backend DTOs (HrApi/Dtos). Defined once, used everywhere.
 
-export type Role = 'Admin' | 'Employee';
+export type Role = 'Admin' | 'Employee' | 'Display';
 export type AttendanceStatus =
   'Present' | 'Late' | 'Absent' | 'OnLeave' | 'NotCheckedIn' | 'Upcoming';
 export type LeaveType = 'Annual' | 'Sick' | 'Casual' | 'Unpaid';
