@@ -19,6 +19,7 @@ import { apiClient, apiErrorMessage } from '../../lib/apiClient';
 import { formatDate } from '../../lib/format';
 import type { LeaveRequest, LeaveStatus, LeaveType } from '../../types';
 import { leaveApi } from './api';
+import { usePrefs } from '../../components/Preferences';
 
 /** One leave row rendering for both admin and employee lists. */
 function LeaveList({
@@ -94,17 +95,57 @@ function LeaveList({
   );
 }
 
+const LEAVE_TABS = ['Pending', 'Approved', 'Rejected', 'Cancelled', 'All'] as const;
+type LeaveTab = (typeof LEAVE_TABS)[number];
+
+function LeaveTabs({
+  value,
+  onChange,
+  rows,
+}: {
+  value: LeaveTab;
+  onChange: (v: LeaveTab) => void;
+  rows: LeaveRequest[];
+}) {
+  const { t } = usePrefs();
+  return (
+    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Leave status">
+      {LEAVE_TABS.map((option) => {
+        const count = option === 'All' ? rows.length : rows.filter((r) => r.status === option).length;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="tab"
+            aria-selected={value === option}
+            onClick={() => onChange(option)}
+            className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-2 px-4 text-sm font-semibold transition ${
+              value === option
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {t(option)}
+            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums text-slate-600">{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AdminLeavePage() {
-  const [status, setStatus] = useState<'All' | LeaveStatus>('Pending');
+  const [status, setStatus] = useState<LeaveTab>('Pending');
   const queryClient = useQueryClient();
   const {
     data,
     isLoading,
     error: loadError,
   } = useQuery({
-    queryKey: ['leave', 'admin', status],
-    queryFn: () => leaveApi.list(status === 'All' ? undefined : status),
+    queryKey: ['leave', 'admin', 'all'],
+    queryFn: () => leaveApi.list(undefined),
   });
+  const visible = (data ?? []).filter((r) => status === 'All' || r.status === status);
   const review = useMutation({
     mutationFn: ({ id, decision }: { id: number; decision: 'approve' | 'reject' }) =>
       leaveApi.review(id, decision, prompt('Reason for decision') || ''),
@@ -118,23 +159,7 @@ export function AdminLeavePage() {
   return (
     <>
       <PageHeader title="Leave requests" subtitle="Approve or reject employee leave." />
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
-        {(['Pending', 'Approved', 'Rejected', 'Cancelled', 'All'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setStatus(option)}
-            aria-pressed={status === option}
-            className={`min-h-11 cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition ${
-              status === option
-                ? 'bg-primary text-white'
-                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
+      <LeaveTabs value={status} onChange={setStatus} rows={data ?? []} />
       <Card>
         {loadError ? (
           <p role="alert">{apiErrorMessage(loadError)}</p>
@@ -144,7 +169,7 @@ export function AdminLeavePage() {
           <>
             {review.error && <p role="alert">{apiErrorMessage(review.error)}</p>}
             <LeaveList
-              rows={data}
+              rows={visible}
               onReview={(id, decision) => !review.isPending && review.mutate({ id, decision })}
             />
           </>
@@ -177,6 +202,8 @@ export function MyLeavePage() {
   });
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [tab, setTab] = useState<LeaveTab>('All');
+  const { t } = usePrefs();
 
   const create = useMutation({
     mutationFn: () => leaveApi.create(form),
@@ -199,18 +226,28 @@ export function MyLeavePage() {
     <>
       <PageHeader title="Leave" subtitle="Request leave and track its status." />
       <Notifications rows={data} />
-      <div className="mb-4 flex flex-wrap gap-4 text-sm">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Object.entries(policy.data?.allowances ?? {}).map(([k, cap]) => {
-          if (!data || data.some((r) => r.status === 'Approved' && r.type === k && r.units == null))
-            return <span key={k}>{k} · Balance unavailable</span>;
+          const unknown = !data || data.some((r) => r.status === 'Approved' && r.type === k && r.units == null);
           const used =
             data
               ?.filter((r) => r.status === 'Approved' && r.type === k)
               .reduce((sum, r) => sum + (r.units || 0), 0) ?? 0;
           return (
-            <span key={k}>
-              {k} · {cap === null ? used + ' used' : cap - used + ' remaining'}
-            </span>
+            <Card key={k} className="!p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+                {unknown ? '—' : cap === null ? used : cap - used}
+              </p>
+              <p className="text-xs text-slate-500">
+                {unknown ? 'Balance unavailable' : cap === null ? t('Used') : `${t('Remaining')} · ${used} ${t('Used')}`}
+              </p>
+              {cap !== null && cap > 0 && !unknown && (
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+                </div>
+              )}
+            </Card>
           );
         })}
       </div>
@@ -279,13 +316,14 @@ export function MyLeavePage() {
           </form>
         </Card>
         <Card className="lg:col-span-3">
-          <h2 className="mb-2 font-bold text-slate-900">My requests</h2>
+          <h2 className="mb-2 font-bold text-slate-900">{t('My requests')}</h2>
+          <LeaveTabs value={tab} onChange={setTab} rows={data ?? []} />
           {loadError ? (
             <p role="alert">{apiErrorMessage(loadError)}</p>
           ) : isLoading || !data ? (
             <Spinner />
           ) : (
-            <LeaveList rows={data} />
+            <LeaveList rows={data.filter((r) => tab === 'All' || r.status === tab)} />
           )}
         </Card>
       </div>

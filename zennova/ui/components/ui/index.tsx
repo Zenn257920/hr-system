@@ -150,7 +150,20 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const prev=document.activeElement as HTMLElement;ref.current?.querySelector<HTMLElement>('button')?.focus();const h=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};addEventListener('keydown',h);return()=>{removeEventListener('keydown',h);prev?.focus()}},[onClose]);
+  // Keep latest onClose in a ref and run the focus effect ONCE on mount.
+  // Callers pass inline onClose arrows, so depending on onClose re-ran this
+  // effect on every parent re-render (the QR screen re-renders every second),
+  // stealing focus back from inputs and closing the mobile keyboard.
+  const onCloseRef=useRef(onClose);
+  onCloseRef.current=onClose;
+  useEffect(()=>{
+    const prev=document.activeElement as HTMLElement;
+    const firstField=ref.current?.querySelector<HTMLElement>('input,select,textarea');
+    (firstField??ref.current?.querySelector<HTMLElement>('button'))?.focus();
+    const h=(e:KeyboardEvent)=>{if(e.key==='Escape')onCloseRef.current()};
+    addEventListener('keydown',h);
+    return()=>{removeEventListener('keydown',h);prev?.focus()};
+  },[]);
   return (
     <div ref={ref}
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
@@ -181,6 +194,63 @@ export function Modal({
           </button>
         </div>
         {children}
+      </div>
+    </div>
+  );
+}
+
+/** Right slide-over drawer (full-width sheet on mobile). Focus effect runs
+ * once on mount — see Modal for why depending on onClose breaks inputs. */
+export function Drawer({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement;
+    ref.current?.querySelector<HTMLElement>('button')?.focus();
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    addEventListener('keydown', h);
+    return () => {
+      removeEventListener('keydown', h);
+      prev?.focus();
+    };
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute inset-0 cursor-pointer bg-slate-900/50"
+      />
+      <div
+        ref={ref}
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-slate-100 p-5">
+          <h2 className="min-w-0 truncate text-lg font-bold text-slate-900">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Input, Modal, Spinner } from '../../components/ui';
+import { Avatar, Button, Drawer, Input, Spinner } from '../../components/ui';
+import { usePrefs } from '../../components/Preferences';
 import { Table } from '../../components/ui/Table';
 import { apiClient, apiErrorMessage } from '../../lib/apiClient';
 import { formatTime, todayMonth } from '../../lib/format';
@@ -11,7 +12,8 @@ type History = {
   leave: LeaveRequest[];
   allowances: Record<string, number | null>;
 };
-export function Profile({ employee: e, close }: { employee: Employee; close: () => void }) {
+export function Profile({ employee: e, close, onEdit }: { employee: Employee; close: () => void; onEdit?: () => void }) {
+  const { t } = usePrefs();
   const [month, setMonth] = useState(todayMonth());
   const { data, error } = useQuery({
     queryKey: ['employees', e.id, 'history', month],
@@ -21,7 +23,7 @@ export function Profile({ employee: e, close }: { employee: Employee; close: () 
         .then((r) => r.data),
   });
   return (
-    <Modal title={e.fullName + ' #' + e.id} onClose={close}>
+    <Drawer title={e.fullName + ' #' + e.id} onClose={close}>
       <div className="mb-4 flex gap-3 text-sm">
         <Avatar name={e.fullName} />
         <div>
@@ -33,6 +35,11 @@ export function Profile({ employee: e, close }: { employee: Employee; close: () 
           {e.ended || 'Ongoing'}
         </div>
       </div>
+      {onEdit && (
+        <Button variant="ghost" className="mb-4 w-full" onClick={onEdit}>
+          Edit
+        </Button>
+      )}
       <Input
         label="Attendance month"
         type="month"
@@ -59,21 +66,30 @@ export function Profile({ employee: e, close }: { employee: Employee; close: () 
               ]}
             />
           </details>
-          <h2>Leave balance</h2>
-          {Object.entries(data.allowances).map(([name, cap]) => {
-            const rows = data.leave.filter((r) => r.status === 'Approved' && r.type === name);
-            const used = rows.reduce((sum, r) => sum + (r.units ?? 0), 0);
-            return (
-              <p key={name} className="text-sm">
-                {name} ·{' '}
-                {rows.some((r) => r.units == null)
-                  ? 'Needs reconciliation'
-                  : cap === null
-                    ? used + ' used'
-                    : cap - used + ' left'}
-              </p>
-            );
-          })}
+          <h2 className="mb-2">{t('Leave balance')}</h2>
+          <div className="mb-3 grid grid-cols-2 gap-3">
+            {Object.entries(data.allowances).map(([name, cap]) => {
+              const rows = data.leave.filter((r) => r.status === 'Approved' && r.type === name);
+              const used = rows.reduce((sum, r) => sum + (r.units ?? 0), 0);
+              const unknown = rows.some((r) => r.units == null);
+              return (
+                <div key={name} className="rounded-[14px] bg-slate-50 p-3 ring-1 ring-slate-200">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{name}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+                    {unknown ? '—' : cap === null ? used : cap - used}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {unknown ? 'Needs reconciliation' : cap === null ? t('Used') : `${t('Remaining')} · ${used} ${t('Used')}`}
+                  </p>
+                  {cap !== null && cap > 0 && !unknown && (
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           <Table
             sheet={[
               ['From', 'To', 'Type', 'Days', 'Status'],
@@ -82,6 +98,6 @@ export function Profile({ employee: e, close }: { employee: Employee; close: () 
           />
         </>
       )}
-    </Modal>
+    </Drawer>
   );
 }

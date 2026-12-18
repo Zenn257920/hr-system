@@ -37,6 +37,18 @@ const labels: Record<string, string> = {
   Approve: 'အတည်ပြုရန်',
   Reject: 'ငြင်းပယ်ရန်',
   'Add employee': 'ဝန်ထမ်းထည့်ရန်',
+  Table: 'ဇယား', Cards: 'ကတ်များ', All: 'အားလုံး', Remaining: 'ကျန်ရှိသည်',
+  Used: 'သုံးပြီး', 'Leave balance': 'ခွင့်လက်ကျန်', Profile: 'ကိုယ်ရေးအကျဉ်း',
+  Account: 'အကောင့်', Work: 'အလုပ်အကိုင်', 'Full name': 'အမည်အပြည့်အစုံ',
+  'Temporary password': 'ယာယီစကားဝှက်', 'Joining date': 'အလုပ်စဝင်သည့်ရက်',
+  'Last day': 'နောက်ဆုံးရက်', Role: 'အခန်းကဏ္ဍ', Shift: 'အလှည့်',
+  'Active account': 'အသုံးပြုနေသော အကောင့်', 'Save changes': 'သိမ်းဆည်းရန်',
+  'Create account': 'အကောင့်ဆောက်ရန်', Deactivate: 'ပိတ်ရန်',
+  'Edit employee': 'ဝန်ထမ်းပြင်ရန်', 'New request': 'တောင်းခံမှုအသစ်',
+  'My requests': 'ကျွန်ုပ်၏ တောင်းခံမှုများ', 'Start date': 'စတင်ရက်',
+  'End date': 'ပြီးဆုံးရက်', Type: 'အမျိုးအစား', Duration: 'ကြာချိန်',
+  'Send request': 'တောင်းခံရန်', Correct: 'ပြင်ဆင်ရန်',
+  'Search name or department': 'အမည် သို့မဟုတ် ဌာန ရှာရန်',
 };
 const Context = createContext({
   dark: false,

@@ -2,7 +2,8 @@
 
 import { Calendar } from '../../components/ui/Calendar';
 import { Corrections } from './Corrections';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { usePrefs } from '../../components/Preferences';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Input, Modal, PageHeader, Select, Spinner } from '../../components/ui';
 import { apiErrorMessage } from '../../lib/apiClient';
@@ -22,6 +23,16 @@ export function AttendancePage() {
       : new URLSearchParams(location.search).get('status') || 'All',
   );
   const [correcting, setCorrecting] = useState<AttendanceRecord | null>(null);
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState<'table' | 'cards'>('table');
+  const { t } = usePrefs();
+  useEffect(() => {
+    if (localStorage.attendanceView === 'cards') setView('cards');
+  }, []);
+  const chooseView = (v: 'table' | 'cards') => {
+    setView(v);
+    localStorage.attendanceView = v;
+  };
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['attendance', date, status],
@@ -31,19 +42,56 @@ export function AttendancePage() {
       attendanceApi.byDate(date, status === 'All' ? undefined : (status as AttendanceStatus)),
   });
 
+  const filtered = (data ?? []).filter((r) =>
+    `${r.employeeName} ${r.departmentName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
   return (
     <>
       <PageHeader title="Attendance" subtitle={'Scheduled attendance · ' + zone} />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Input
-          label="Date"
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="w-auto"
-        />
-        <StatusFilterPills value={status} onChange={setStatus} />
-      </div>
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <Input
+            label="Date"
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-auto"
+          />
+          <div className="min-w-48 flex-1">
+            <Input
+              label="Search"
+              type="search"
+              placeholder="Search name or department"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex rounded-[9px] ring-1 ring-slate-200" role="group" aria-label="View">
+            {(['table', 'cards'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => chooseView(v)}
+                className={`min-h-11 cursor-pointer px-4 text-sm font-semibold capitalize first:rounded-l-[9px] last:rounded-r-[9px] ${
+                  view === v ? 'bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {t(v === 'table' ? 'Table' : 'Cards')}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3">
+          <StatusFilterPills value={status} onChange={setStatus} />
+        </div>
+        {data && (
+          <p className="mt-3 text-sm text-slate-500" aria-live="polite">
+            {filtered.length} / {data.length}
+          </p>
+        )}
+      </Card>
       <Card>
         <Calendar summary={(d) => (d === date ? 'Selected day' : '')} onSelect={setDate} />
         {error ? (
@@ -53,7 +101,7 @@ export function AttendancePage() {
         ) : isLoading || !data ? (
           <Spinner />
         ) : (
-          <AttendanceTable rows={data} onCorrect={setCorrecting} />
+          <AttendanceTable rows={filtered} onCorrect={setCorrecting} view={view} />
         )}
       </Card>
       <Corrections
