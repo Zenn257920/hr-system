@@ -50,7 +50,6 @@ export function EmployeesPage() {
     <>
       <PageHeader
         title={t('Employees')}
-        subtitle={t('HR creates accounts — no public sign-up.')}
         action={<Button onClick={() => setEditing('new')}>{t('Add employee')}</Button>}
       />
       <div className="mb-4 flex flex-wrap items-end gap-3">

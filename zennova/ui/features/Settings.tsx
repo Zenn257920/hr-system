@@ -300,7 +300,7 @@ function Editor({ initial, history }: { initial: Policy; history: History }) {
   const cutoff = { type: 'number', min: 0, max: 1440 };
   return (
     <>
-      <PageHeader title="Settings" subtitle={t('Business time') + ' · ' + zone} />
+      <PageHeader title="Settings" subtitle={zone} />
       <div
         data-unsaved={changed}
         className="grid items-start gap-4 text-sm lg:grid-cols-[13rem_minmax(0,1fr)]"
@@ -465,7 +465,6 @@ function Editor({ initial, history }: { initial: Policy; history: History }) {
                       />{' '}
                       {t('Require office location')}
                     </label>
-                    <p>{t('GPS checks that scans are within the office radius.')}</p>
                     {rows(
                       qr.offices,
                       (offices) => setForm({ ...form, [category]: { ...qr, offices } }),

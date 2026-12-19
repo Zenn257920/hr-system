@@ -181,7 +181,7 @@ export function AdminLeavePage() {
 
   return (
     <>
-      <PageHeader title={t('Leave requests')} subtitle={t('Approve or reject employee leave.')} />
+      <PageHeader title={t('Leave requests')} />
       <LeaveTabs value={status} onChange={setStatus} rows={data ?? []} />
       <Card>
         {loadError ? (
@@ -255,7 +255,7 @@ export function MyLeavePage() {
 
   return (
     <>
-      <PageHeader title={t('Leave')} subtitle={t('Request leave and track its status.')} />
+      <PageHeader title={t('Leave')} />
       <Notifications rows={data} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Object.entries(policy.data?.allowances ?? {}).map(([k, cap]) => {

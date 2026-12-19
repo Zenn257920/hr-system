@@ -79,7 +79,7 @@ export function ProjectsPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ['projects'], queryFn: timesheetApi.projects });
   return (
     <>
-      <PageHeader title="Projects" subtitle={t('Projects, tasks and logged hours')}
+      <PageHeader title="Projects"
         action={<Button onClick={() => setEditing('new')}>New project</Button>} />
       <ErrorNote error={error} />
       {isLoading ? <Spinner /> : !data?.length ? <EmptyState message={t('No projects yet.')} /> : (
@@ -169,6 +169,10 @@ export function TasksPage({ admin, initialTab = 'board' }: { admin: boolean; ini
   const [projectId, setProjectId] = useState<number | undefined>(undefined);
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
+  // Mobile board: one status at a time (tabs), instead of side-scrolling columns.
+  const [mobileStatus, setMobileStatus] = useState<TaskStatus>('To Do');
+  const mobilePicked = useRef(false);
+  const touchX = useRef<number | null>(null);
   const projects = useQuery({ queryKey: ['projects'], queryFn: timesheetApi.projects });
   const { data, isLoading, error } = useQuery({
     queryKey: ['tasks', projectId],
@@ -179,12 +183,26 @@ export function TasksPage({ admin, initialTab = 'board' }: { admin: boolean; ini
     `${task.title} ${task.taskKey} ${task.projectName} ${task.assigneeName}`
       .toLowerCase().includes(search.trim().toLowerCase()));
   const detail = visible.find((task) => task.id === detailId) ?? data?.find((task) => task.id === detailId) ?? null;
+  // First load on mobile: open on a status that actually has tasks.
+  useEffect(() => {
+    if (mobilePicked.current || !data?.length) return;
+    mobilePicked.current = true;
+    const first = (['In Progress', 'To Do', 'In Review', 'Re-Develop', 'Done', 'Cancel'] as TaskStatus[])
+      .find((s) => data.some((task) => task.status === s));
+    if (first) setMobileStatus(first);
+  }, [data]);
+  const swipeStatus = (dir: 1 | -1) => {
+    const i = TASK_STATUSES.indexOf(mobileStatus) + dir;
+    if (i >= 0 && i < TASK_STATUSES.length) {
+      mobilePicked.current = true;
+      setMobileStatus(TASK_STATUSES[i]);
+    }
+  };
   return (
     <>
       <PageHeader title="Tasks & Timesheet"
-        subtitle={t(admin ? 'Assign tasks and track progress' : 'Your assigned tasks')}
         action={canCreate ? <Button onClick={() => setEditing('new')}>Assign task</Button> : undefined} />
-      <div className="mb-4 flex flex-wrap items-end gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex gap-2" role="tablist" aria-label="View">
           {(['board', 'timesheet'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
@@ -195,14 +213,16 @@ export function TasksPage({ admin, initialTab = 'board' }: { admin: boolean; ini
         </div>
         {tab === 'board' && (
           <>
-            <div className="min-w-48 flex-1 sm:max-w-xs">
+            <div className="w-full sm:min-w-48 sm:max-w-xs sm:flex-1">
               <Input label="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <Select label="Project" value={projectId ?? ''}
-              onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : undefined)}>
-              <option value="">{t('All')}</option>
-              {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
+            <div className="w-full sm:w-auto">
+              <Select label="Project" value={projectId ?? ''}
+                onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : undefined)}>
+                <option value="">{t('All')}</option>
+                {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            </div>
           </>
         )}
       </div>
@@ -212,32 +232,73 @@ export function TasksPage({ admin, initialTab = 'board' }: { admin: boolean; ini
         <>
           <ErrorNote error={error} />
           {isLoading ? <Spinner /> : (
-            <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
-              <div className="flex min-w-max items-start gap-3">
-                {TASK_STATUSES.map((status) => {
-                  const column = visible.filter((task) => task.status === status);
-                  return (
-                    <section key={status} aria-label={t(status)} className="w-72 shrink-0">
-                      <header className="mb-2 flex items-center justify-between px-1">
-                        <h2 className="text-sm font-bold text-slate-800">{t(status)}</h2>
-                        <span className="text-sm font-semibold tabular-nums text-slate-500">{column.length}</span>
-                      </header>
-                      <div className={`mb-3 h-1.5 rounded-full ${columnBar[status]}`} />
-                      <div className="space-y-3">
-                        {column.map((task) => (
-                          <TaskCard key={task.id} task={task} onOpen={() => setDetailId(task.id)} />
-                        ))}
-                        {!column.length && (
-                          <p className="rounded-[14px] border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
-                            {t('No tasks here.')}
-                          </p>
-                        )}
-                      </div>
-                    </section>
-                  );
-                })}
+            <>
+              {/* Mobile (<768px): status tabs + one full-width column, swipe to switch */}
+              <div className="md:hidden"
+                onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+                onTouchEnd={(e) => {
+                  if (touchX.current === null) return;
+                  const dx = e.changedTouches[0].clientX - touchX.current;
+                  touchX.current = null;
+                  if (Math.abs(dx) > 60) swipeStatus(dx < 0 ? 1 : -1);
+                }}>
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t('Status')}>
+                  {TASK_STATUSES.map((status) => {
+                    const count = visible.filter((task) => task.status === status).length;
+                    const selected = mobileStatus === status;
+                    return (
+                      <button key={status} type="button" role="tab" aria-selected={selected}
+                        onClick={() => { mobilePicked.current = true; setMobileStatus(status); }}
+                        className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ${selected ? 'bg-primary text-white ring-primary' : 'bg-white text-slate-600 ring-slate-200'}`}>
+                        <span className={`h-2 w-2 rounded-full ${columnBar[status]}`} />
+                        {t(status)}
+                        <span className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${selected ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className={`mb-3 mt-2 h-1.5 rounded-full ${columnBar[mobileStatus]}`} />
+                <section aria-label={t(mobileStatus)} className="space-y-3">
+                  {visible.filter((task) => task.status === mobileStatus).map((task) => (
+                    <TaskCard key={task.id} task={task} onOpen={() => setDetailId(task.id)} />
+                  ))}
+                  {!visible.some((task) => task.status === mobileStatus) && (
+                    <p className="rounded-[14px] border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+                      {t('No tasks here.')}
+                    </p>
+                  )}
+                </section>
               </div>
-            </div>
+              {/* Desktop: kanban columns */}
+              <div className="-mx-6 hidden overflow-x-auto px-6 pb-2 md:block">
+                <div className="flex min-w-max items-start gap-3">
+                  {TASK_STATUSES.map((status) => {
+                    const column = visible.filter((task) => task.status === status);
+                    return (
+                      <section key={status} aria-label={t(status)} className="w-72 shrink-0">
+                        <header className="mb-2 flex items-center justify-between px-1">
+                          <h2 className="text-sm font-bold text-slate-800">{t(status)}</h2>
+                          <span className="text-sm font-semibold tabular-nums text-slate-500">{column.length}</span>
+                        </header>
+                        <div className={`mb-3 h-1.5 rounded-full ${columnBar[status]}`} />
+                        <div className="space-y-3">
+                          {column.map((task) => (
+                            <TaskCard key={task.id} task={task} onOpen={() => setDetailId(task.id)} />
+                          ))}
+                          {!column.length && (
+                            <p className="rounded-[14px] border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-400">
+                              {t('No tasks here.')}
+                            </p>
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
           )}
         </>
       )}
@@ -433,7 +494,6 @@ function TaskLogs({ task, canLog }: { task: Task; canLog: boolean }) {
               onChange={(e) => setHours(Number(e.target.value))} />
           </div>
           <Input label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="text-xs text-slate-500">{t('Logging the same day again updates that day.')}</p>
           <ErrorNote error={save.error ?? remove.error} />
           <Button type="submit" disabled={save.isPending}>Log hours</Button>
         </form>

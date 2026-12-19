@@ -217,13 +217,16 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <nav aria-label={t('Breadcrumb')} className="text-sm text-slate-500">
+            <nav aria-label={t('Breadcrumb')} className="min-w-0 truncate text-sm text-slate-500">
               <span className="hidden md:inline">Zennova HR /</span>{' '}
               <span className="font-semibold capitalize text-slate-800">{t(crumb)}</span>
             </nav>
           </div>
           <div className="flex items-center gap-2">
-            <Switches />
+            {/* Mobile: theme/language live in the More sheet + Profile, keep header uncrowded */}
+            <div className="hidden sm:block">
+              <Switches />
+            </div>
             <Link
               href="/profile"
               aria-label={`${t('Profile')}: ${user.fullName}`}

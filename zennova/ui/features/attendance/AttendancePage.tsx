@@ -67,7 +67,7 @@ export function AttendancePage() {
 
   return (
     <>
-      <PageHeader title={t('Attendance')} subtitle={t('Scheduled attendance') + ' · ' + zone} />
+      <PageHeader title={t('Attendance')} subtitle={zone} />
       <Card className="mb-4">
         <div className="flex flex-wrap items-end gap-3">
           <Input

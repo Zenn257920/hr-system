@@ -3,7 +3,6 @@ import { usePrefs } from '@/ui/components/Preferences';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Switches } from '../../components/Preferences';
 import { Button, Card, Input } from '../../components/ui';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import { apiClient, apiErrorMessage } from '../../lib/apiClient';
@@ -82,12 +81,6 @@ export function LoginPage() {
               />
             ))}
           </div>
-          <h2 className="max-w-md text-4xl font-semibold leading-tight">
-            {t('Attendance, leave and reports in one calm workspace.')}
-          </h2>
-          <p className="mt-4 max-w-md text-slate-300">
-            {t('QR check-in for your whole team, with clear daily records.')}
-          </p>
         </div>
         <p className="text-sm text-slate-400">{t('by Zennova')}</p>
       </section>
@@ -97,14 +90,7 @@ export function LoginPage() {
             <span className="mb-3 flex justify-center">
               <BrandLogo size={72} />
             </span>
-            <div className="mb-4 flex justify-end">
-              <Switches />
-            </div>
             <h1 className="text-3xl font-extrabold">{t('HR Attendance')}</h1>
-            <p className="mt-1 text-sm text-slate-500">{t('QR check-in for your whole team')}</p>
-            <p className="mt-1 text-xs font-semibold tracking-wide text-primary">
-              {t('by Zennova')}
-            </p>
           </div>
           <Card>
             <form onSubmit={onSubmit} className="space-y-4">
