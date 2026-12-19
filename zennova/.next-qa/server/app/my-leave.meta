@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/my-leave/layout,_N_T_/my-leave/page,_N_T_/my-leave"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/ef90cd6bbbcc37d1689f1cb7632377cc3046399831f1bba80583b288676835b2/$/my-leave",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/my-leave/page"
+    },
+    "isFallback": false
+  }
+}

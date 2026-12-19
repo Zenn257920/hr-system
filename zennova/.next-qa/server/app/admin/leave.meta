@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/leave/layout,_N_T_/admin/leave/page,_N_T_/admin/leave"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/69ee74d69540d87718f87b90fb7b494557e80d388a3f2c634d5e9ae44046124c/$/admin/leave",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/leave/page"
+    },
+    "isFallback": false
+  }
+}
