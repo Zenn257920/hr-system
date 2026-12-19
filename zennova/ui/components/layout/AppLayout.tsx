@@ -7,7 +7,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { ChangePasswordModal } from '../../features/auth/ChangePasswordModal';
 import { Avatar } from '../ui';
 import { BrandLogo } from '../ui/BrandLogo';
-import { IconCalendar, IconChart, IconClock, IconDashboard, IconHome, IconLock, IconLogout, IconQr, IconUsers } from '../ui/icons';
+import { IconCalendar, IconChart, IconCheckSquare, IconClock, IconDashboard, IconFolder, IconHome, IconLock, IconLogout, IconQr, IconUsers } from '../ui/icons';
 interface NavItem { to: string; label: string; icon: ReactNode }
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: 'Workspace', items: [
@@ -16,14 +16,20 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     { to: '/admin/qr-screen', label: 'QR Screen', icon: <IconQr /> } ] },
   { title: 'Management', items: [
     { to: '/admin/employees', label: 'Employees', icon: <IconUsers /> },
-    { to: '/admin/leave', label: 'Leave Requests', icon: <IconCalendar /> } ] },
-  { title: 'Insights', items: [{ to: '/admin/reports', label: 'Reports', icon: <IconChart /> }] },
+    { to: '/admin/leave', label: 'Leave Requests', icon: <IconCalendar /> },
+    { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
+    { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> } ] },
+  { title: 'Insights', items: [
+    { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
+    { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> } ] },
   { title: 'System', items: [{ to: '/admin/settings', label: 'Settings', icon: <IconLock /> }] },
 ];
 const EMPLOYEE_NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: <IconHome /> },
   { to: '/my-attendance', label: 'Attendance', icon: <IconClock /> },
   { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
+  { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
+  { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
 ];
 export function AppLayout({ children }: { children: ReactNode }) {
   const { t } = usePrefs(); const { user, logout } = useAuth();
@@ -32,7 +38,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => { setCollapsed(localStorage.sidebar === 'collapsed'); }, []);
   useEffect(() => { setMoreOpen(false); setProfileOpen(false); }, [pathname]);
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMoreOpen(false); setProfileOpen(false); } };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []);
@@ -55,12 +60,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
   ];
   const moreItems: NavItem[] = admin ? [
     { to: '/admin/leave', label: 'Leave', icon: <IconCalendar /> },
+    { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
+    { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> },
+    { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> },
     { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
     { to: '/admin/settings', label: 'Settings', icon: <IconLock /> },
-  ] : [{ to: '/my-leave', label: 'Leave', icon: <IconCalendar /> }];
+  ] : [
+    { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
+    { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
+    { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
+  ];
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy p-3 text-white transition-[width] duration-200 lg:flex ${collapsed ? 'w-[72px]' : 'w-64'}`}>
+    <div className="min-h-dvh md:flex">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy p-3 text-white transition-[width] duration-200 md:flex ${collapsed ? 'w-[72px]' : 'w-52 lg:w-64'}`}>
         <div className={`mb-6 flex items-center gap-3 px-2 pt-2 ${collapsed ? 'justify-center px-0' : ''}`}>
           <BrandLogo size={40} />
           {!collapsed && <div><p className="font-semibold leading-tight">HR Attendance</p><p className="text-xs text-slate-400">by Zennova · {user.role}</p></div>}
@@ -92,18 +104,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-40 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="lg:hidden"><BrandLogo size={32} /></span>
-            <button type="button" aria-label="Toggle sidebar" className="hidden h-11 w-11 items-center justify-center rounded-[9px] hover:bg-slate-100 lg:flex"
-              onClick={() => { const v = !collapsed; setCollapsed(v); localStorage.sidebar = v ? 'collapsed' : 'expanded'; }}>
+            <span className="md:hidden"><BrandLogo size={32} /></span>
+            <button type="button" aria-label="Toggle sidebar" className="hidden h-11 w-11 items-center justify-center rounded-[9px] hover:bg-slate-100 md:flex"
+              onClick={() => setCollapsed(!collapsed)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <nav aria-label="Breadcrumb" className="truncate text-sm text-slate-500">Zennova HR <span aria-hidden>/</span> <span className="font-semibold capitalize text-slate-800">{t(crumb)}</span></nav>
           </div>
           <div className="flex items-center gap-2"><Switches /><Avatar name={user.fullName} /></div>
         </header>
-        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-5 sm:px-6 md:pb-10 md:pt-6">{children}</main>
       </div>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {mobile.map((item, i) => (
             <Link key={item.label + i} href={item.to} aria-current={isActive(item.to) ? 'page' : undefined}
@@ -117,7 +129,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
       {moreOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 lg:hidden" role="dialog" aria-modal="true" aria-label="More" onClick={() => setMoreOpen(false)}>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 md:hidden" role="dialog" aria-modal="true" aria-label="More" onClick={() => setMoreOpen(false)}>
           <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
             {moreItems.map((item) => (

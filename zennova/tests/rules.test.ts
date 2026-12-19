@@ -90,3 +90,42 @@ test('display role is kiosk-only', () => {
   assert.equal(roleAllowed('Admin'), true);
   assert.equal(roleAllowed('Employee'), true);
 });
+
+import { periodRange, summarize, validHours, validEstimate, taskStatus } from '../lib/timesheet';
+
+test('timesheet period ranges: week Mon-Sun and month', () => {
+  // 2026-12-18 is a Friday
+  assert.deepEqual(periodRange('week', '2026-12-18'), { mode: 'week', from: '2026-12-14', to: '2026-12-20' });
+  assert.deepEqual(periodRange('week', '2026-12-20'), { mode: 'week', from: '2026-12-14', to: '2026-12-20' }); // Sunday
+  assert.deepEqual(periodRange('month', '2026-12-18'), { mode: 'month', from: '2026-12-01', to: '2026-12-31' });
+  assert.deepEqual(periodRange('month', '2027-02-10'), { mode: 'month', from: '2027-02-01', to: '2027-02-28' });
+});
+
+test('timesheet hour validation', () => {
+  assert.equal(validHours(2.5), 2.5);
+  assert.equal(validHours(24), 24);
+  assert.throws(() => validHours(0));
+  assert.throws(() => validHours(24.5));
+  assert.throws(() => validHours('3'));
+  assert.equal(validEstimate(undefined), 0);
+  assert.throws(() => validEstimate(-1));
+  assert.equal(taskStatus('In Progress'), 'In Progress');
+  assert.throws(() => taskStatus('Doing'));
+});
+
+test('timesheet summarize totals per task/project/employee', () => {
+  const entry = (over: object) => ({
+    id: 1, taskId: 1, taskTitle: 'A', projectId: 1, projectName: 'P1',
+    employeeId: 1, employeeName: 'E1', workDate: '2026-12-18', hours: 1, note: '', ...over,
+  });
+  const result = summarize([
+    entry({ hours: 2.5 }),
+    entry({ id: 2, hours: 1.5 }),
+    entry({ id: 3, taskId: 2, taskTitle: 'B', projectId: 2, projectName: 'P2', employeeId: 2, employeeName: 'E2', hours: 3 }),
+  ]);
+  assert.equal(result.totalHours, 7);
+  assert.deepEqual(result.byTask, [{ id: 1, name: 'A', hours: 4 }, { id: 2, name: 'B', hours: 3 }]);
+  assert.deepEqual(result.byProject, [{ id: 1, name: 'P1', hours: 4 }, { id: 2, name: 'P2', hours: 3 }]);
+  assert.deepEqual(result.byEmployee, [{ id: 1, name: 'E1', hours: 4 }, { id: 2, name: 'E2', hours: 3 }]);
+  assert.equal(summarize([]).totalHours, 0);
+});

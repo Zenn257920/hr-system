@@ -38,3 +38,10 @@ export const IconLogout = ({ size = 20 }: IconProps) => (
 export const IconLock = ({ size = 20 }: IconProps) => (
   <svg {...base(size)}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 )
+
+export const IconFolder = ({ size = 20 }: IconProps) => (
+  <svg {...base(size)}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+)
+export const IconCheckSquare = ({ size = 20 }: IconProps) => (
+  <svg {...base(size)}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m8 12 3 3 6-6" /></svg>
+)

@@ -96,3 +96,54 @@ export interface LeaveRequest {
 export type DashboardToday = Awaited<
   ReturnType<typeof import('@/lib/dashboard').getDashboardToday>
 >;
+
+export type TaskStatus = 'Pending' | 'In Progress' | 'Done';
+export type ProjectStatus = 'Active' | 'Completed' | 'Archived';
+
+export interface Project {
+  id: number;
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  taskCount: number;
+  doneCount: number;
+  loggedHours: number;
+}
+
+export interface Task {
+  id: number;
+  projectId: number;
+  projectName: string;
+  title: string;
+  description: string;
+  assigneeId: number;
+  assigneeName: string;
+  status: TaskStatus;
+  deadline: string | null;
+  estimatedHours: number;
+  loggedHours: number;
+}
+
+export interface TimeEntry {
+  id: number;
+  taskId: number;
+  taskTitle: string;
+  projectId: number;
+  projectName: string;
+  employeeId: number;
+  employeeName: string;
+  workDate: string;
+  hours: number;
+  note: string;
+}
+
+export interface Timesheet {
+  mode: 'week' | 'month';
+  from: string;
+  to: string;
+  entries: TimeEntry[];
+  totalHours: number;
+  byTask: { id: number; name: string; hours: number }[];
+  byProject: { id: number; name: string; hours: number }[];
+  byEmployee: { id: number; name: string; hours: number }[];
+}
