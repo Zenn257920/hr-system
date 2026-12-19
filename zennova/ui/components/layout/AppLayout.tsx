@@ -1,132 +1,145 @@
-'use client'
-
-import { useState, type ReactNode } from 'react'
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { useAuth } from '../../features/auth/AuthContext'
-import { ChangePasswordModal } from '../../features/auth/ChangePasswordModal'
-import { Avatar } from '../ui'
-import { BrandLogo } from '../ui/BrandLogo'
-import {
-  IconCalendar, IconChart, IconClock, IconDashboard, IconHome,
-  IconLock, IconLogout, IconQr, IconUsers,
-} from '../ui/icons'
-
+'use client';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Switches, usePrefs } from '../Preferences';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '../../features/auth/AuthContext';
+import { ChangePasswordModal } from '../../features/auth/ChangePasswordModal';
+import { Avatar } from '../ui';
+import { BrandLogo } from '../ui/BrandLogo';
+import { IconCalendar, IconChart, IconCheckSquare, IconClock, IconDashboard, IconFolder, IconHome, IconLock, IconLogout, IconQr, IconUsers } from '../ui/icons';
 interface NavItem { to: string; label: string; icon: ReactNode }
-
-const ADMIN_NAV: NavItem[] = [
-  { to: '/admin', label: 'Dashboard', icon: <IconDashboard /> },
-  { to: '/admin/attendance', label: 'Attendance', icon: <IconClock /> },
-  { to: '/admin/employees', label: 'Employees', icon: <IconUsers /> },
-  { to: '/admin/leave', label: 'Leave', icon: <IconCalendar /> },
-  { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
-  { to: '/admin/qr-screen', label: 'QR', icon: <IconQr /> },
-]
-
+const GROUPS: { title: string; items: NavItem[] }[] = [
+  { title: 'Workspace', items: [
+    { to: '/admin', label: 'Dashboard', icon: <IconDashboard /> },
+    { to: '/admin/attendance', label: 'Attendance', icon: <IconClock /> },
+    { to: '/admin/qr-screen', label: 'QR Screen', icon: <IconQr /> } ] },
+  { title: 'Management', items: [
+    { to: '/admin/employees', label: 'Employees', icon: <IconUsers /> },
+    { to: '/admin/leave', label: 'Leave Requests', icon: <IconCalendar /> },
+    { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
+    { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> } ] },
+  { title: 'Insights', items: [
+    { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
+    { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> } ] },
+  { title: 'System', items: [{ to: '/admin/settings', label: 'Settings', icon: <IconLock /> }] },
+];
 const EMPLOYEE_NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: <IconHome /> },
   { to: '/my-attendance', label: 'Attendance', icon: <IconClock /> },
   { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
-]
-
-/**
- * App shell: deep-navy sidebar on desktop, bottom navigation on phones.
- * One nav definition drives both, so they can never drift apart.
- */
+  { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
+  { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
+];
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth()
-  const router = useRouter()
-  const pathname = usePathname()
-  const [changingPassword, setChangingPassword] = useState(false)
-  if (!user) return null
-  const nav = user.role === 'Admin' ? ADMIN_NAV : EMPLOYEE_NAV
-
-  function signOut() {
-    logout()
-    router.replace('/login')
-  }
-
-  const isActive = (to: string) =>
-    to === '/admin' || to === '/home' ? pathname === to : pathname.startsWith(to)
-  const linkClass = (active: boolean) =>
-    `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${
-      active ? 'bg-primary text-white' : 'text-blue-100 hover:bg-navy-light hover:text-white'
-    }`
-
+  const { t } = usePrefs(); const { user, logout } = useAuth();
+  const router = useRouter(); const pathname = usePathname();
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => { setMoreOpen(false); setProfileOpen(false); }, [pathname]);
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMoreOpen(false); setProfileOpen(false); } };
+    addEventListener('keydown', h); return () => removeEventListener('keydown', h); }, []);
+  if (!user) return null;
+  const admin = user.role === 'Admin';
+  async function signOut() { await logout(); router.replace('/login'); }
+  const isActive = (to: string) => to === '/admin' || to === '/home' ? pathname === to : pathname.startsWith(to);
+  const linkClass = (active: boolean) => `flex min-h-11 items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-medium ${collapsed ? 'justify-center px-0' : ''} ${active ? 'bg-primary text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
+  const crumb = pathname.split('/').filter(Boolean).pop()?.replaceAll('-', ' ') || 'home';
+  const mobile: NavItem[] = admin ? [
+    { to: '/admin', label: 'Home', icon: <IconHome /> },
+    { to: '/admin/attendance', label: 'Attendance', icon: <IconClock /> },
+    { to: '/admin/qr-screen', label: 'QR', icon: <IconQr /> },
+    { to: '/admin/employees', label: 'Employees', icon: <IconUsers /> },
+  ] : [
+    { to: '/home', label: 'Home', icon: <IconHome /> },
+    { to: '/my-attendance', label: 'Attendance', icon: <IconClock /> },
+    { to: '/home', label: 'QR', icon: <IconQr /> },
+    { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
+  ];
+  const moreItems: NavItem[] = admin ? [
+    { to: '/admin/leave', label: 'Leave', icon: <IconCalendar /> },
+    { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
+    { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> },
+    { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> },
+    { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
+    { to: '/admin/settings', label: 'Settings', icon: <IconLock /> },
+  ] : [
+    { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
+    { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
+    { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
+  ];
   return (
-    <div className="min-h-dvh lg:flex">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-navy p-4 text-white lg:flex">
-        <div className="mb-8 flex items-center gap-3 px-2 pt-2">
-          <BrandLogo size={44} />
-          <div>
-            <p className="font-extrabold leading-tight">HR Attendance</p>
-            <p className="text-xs text-blue-200">by Zennova · {user.role}</p>
-          </div>
+    <div className="min-h-dvh md:flex">
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 flex-col bg-navy p-3 text-white transition-[width] duration-200 md:flex ${collapsed ? 'w-[72px]' : 'w-52 lg:w-64'}`}>
+        <div className={`mb-6 flex items-center gap-3 px-2 pt-2 ${collapsed ? 'justify-center px-0' : ''}`}>
+          <BrandLogo size={40} />
+          {!collapsed && <div><p className="font-semibold leading-tight">HR Attendance</p><p className="text-xs text-slate-400">by Zennova · {user.role}</p></div>}
         </div>
-        <nav className="flex-1 space-y-1" aria-label="Main">
-          {nav.map((item) => (
-            <Link key={item.to} href={item.to} className={linkClass(isActive(item.to))}>
-              {item.icon}{item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="border-t border-white/10 pt-4">
-          <div className="mb-3 flex items-center gap-3 px-2">
-            <Avatar name={user.fullName} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold">{user.fullName}</p>
-              <p className="truncate text-xs text-blue-200">{user.email}</p>
+        <nav className="flex-1 space-y-5 overflow-y-auto" aria-label="Main">
+          {admin ? GROUPS.map((g) => (
+            <div key={g.title}>
+              {!collapsed && <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t(g.title)}</p>}
+              <div className="space-y-1">{g.items.map((item) => (
+                <Link key={item.to} href={item.to} title={collapsed ? t(item.label) : undefined} aria-label={t(item.label)} className={linkClass(isActive(item.to))}>{item.icon}{!collapsed && t(item.label)}</Link>))}
+              </div>
             </div>
-          </div>
-          <button type="button" onClick={() => setChangingPassword(true)}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-blue-100 hover:bg-navy-light hover:text-white">
-            <IconLock /> Change password
-          </button>
-          <button type="button" onClick={signOut}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-blue-100 hover:bg-navy-light hover:text-white">
-            <IconLogout /> Sign out
+          )) : <div className="space-y-1">{EMPLOYEE_NAV.map((item) => (
+            <Link key={item.to} href={item.to} title={collapsed ? t(item.label) : undefined} className={linkClass(isActive(item.to))}>{item.icon}{!collapsed && t(item.label)}</Link>))}</div>}
+        </nav>
+        <div className="relative border-t border-white/10 pt-3">
+          {profileOpen && (
+            <div className="absolute bottom-full left-0 mb-2 w-56 rounded-[14px] bg-white p-2 text-slate-800 shadow-xl ring-1 ring-slate-200" role="menu">
+              <div className="px-3 py-2"><Switches /></div>
+              <button type="button" onClick={() => setChangingPassword(true)} className="flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"><IconLock />{t('Change password')}</button>
+              <button type="button" onClick={signOut} className="flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"><IconLogout />{t('Sign out')}</button>
+            </div>)}
+          <button type="button" aria-expanded={profileOpen} onClick={() => setProfileOpen(!profileOpen)} className={`flex min-h-11 w-full items-center gap-3 rounded-[9px] px-2 hover:bg-white/10 ${collapsed ? 'justify-center px-0' : ''}`}>
+            <Avatar name={user.fullName} />
+            {!collapsed && <span className="min-w-0 text-left"><span className="block truncate text-sm font-semibold">{user.fullName}</span><span className="block truncate text-xs text-slate-400">{user.email}</span></span>}
           </button>
         </div>
       </aside>
-
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-40 flex items-center justify-between bg-navy px-4 py-3 text-white lg:hidden">
-        <div className="flex items-center gap-2">
-          <BrandLogo size={36} />
-          <span className="font-extrabold">HR Attendance</span>
-        </div>
-        <div className="flex items-center">
-          <button type="button" onClick={() => setChangingPassword(true)} aria-label="Change password"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-navy-light">
-            <IconLock />
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-40 flex min-h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="md:hidden"><BrandLogo size={32} /></span>
+            <button type="button" aria-label="Toggle sidebar" className="hidden h-11 w-11 items-center justify-center rounded-[9px] hover:bg-slate-100 md:flex"
+              onClick={() => setCollapsed(!collapsed)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </button>
+            <nav aria-label="Breadcrumb" className="truncate text-sm text-slate-500">Zennova HR <span aria-hidden>/</span> <span className="font-semibold capitalize text-slate-800">{t(crumb)}</span></nav>
+          </div>
+          <div className="flex items-center gap-2"><Switches /><Avatar name={user.fullName} /></div>
+        </header>
+        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-5 sm:px-6 md:pb-10 md:pt-6">{children}</main>
+      </div>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {mobile.map((item, i) => (
+            <Link key={item.label + i} href={item.to} aria-current={isActive(item.to) ? 'page' : undefined}
+              className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold ${item.label === 'QR' || isActive(item.to) ? 'text-primary' : 'text-slate-500'}`}>
+              <span className={item.label === 'QR' ? 'flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow' : ''}>{item.icon}</span>
+              <span className="max-w-full truncate">{t(item.label)}</span>
+            </Link>))}
+          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)} className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold text-slate-500">
+            <span aria-hidden className="text-lg leading-none">•••</span><span>{t('More')}</span>
           </button>
-          <button type="button" onClick={signOut} aria-label="Sign out"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-navy-light">
-            <IconLogout />
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10 lg:pt-8">
-        {children}
-      </main>
-
-      {/* Mobile bottom navigation */}
-      <nav aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-lg">
-          {nav.map((item) => (
-            <Link key={item.to} href={item.to} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold ${isActive(item.to) ? 'text-primary' : 'text-slate-500'}`}>
-              {item.icon}{item.label}
-            </Link>
-          ))}
         </div>
       </nav>
-
-      {changingPassword && (
-        <ChangePasswordModal onClose={() => setChangingPassword(false)} />
-      )}
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 md:hidden" role="dialog" aria-modal="true" aria-label="More" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-white p-4" style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
+            {moreItems.map((item) => (
+              <Link key={item.to} href={item.to} className="flex min-h-12 items-center gap-3 rounded-[9px] px-3 text-sm font-medium hover:bg-slate-50">{item.icon}{t(item.label)}</Link>))}
+            <div className="px-3 py-2"><Switches /></div>
+            <button type="button" onClick={() => { setMoreOpen(false); setChangingPassword(true); }} className="flex min-h-12 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"><IconLock />{t('Change password')}</button>
+            <button type="button" onClick={signOut} className="flex min-h-12 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"><IconLogout />{t('Sign out')}</button>
+          </div>
+        </div>)}
+      {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
     </div>
-  )
+  );
 }

@@ -22,3 +22,8 @@ appsettings.Production.json
 .vs/
 .vscode/
 *.user
+
+zennova/test-results/
+zennova/playwright-report/
+
+.next-qa/

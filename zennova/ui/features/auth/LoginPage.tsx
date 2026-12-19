@@ -1,71 +1,138 @@
-'use client'
+'use client';
 
-import { useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button, Card, Input } from '../../components/ui'
-import { BrandLogo } from '../../components/ui/BrandLogo'
-import { apiErrorMessage } from '../../lib/apiClient'
-import { useAuth } from './AuthContext'
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button, Card, Input } from '../../components/ui';
+import { BrandLogo } from '../../components/ui/BrandLogo';
+import { apiClient, apiErrorMessage } from '../../lib/apiClient';
+import { useAuth } from './AuthContext';
 
 export function LoginPage() {
-  const { login } = useAuth()
-  const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { login } = useAuth();
+  const router = useRouter();
+  const [mode, setMode] = useState('login');
+  const [token, saveToken] = useState('');
+  const [notice, say] = useState('');
+  useEffect(() => {
+    if (location.hash.startsWith('#reset=')) {
+      saveToken(location.hash.slice(7));
+      setMode('reset');
+      history.replaceState(null, '', '/login');
+    }
+  }, []);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('expired'))
+      setError('Session expired. Please sign in again.');
+  }, []);
   async function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    setError('')
-    setBusy(true)
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setBusy(true);
     try {
-      const user = await login(email.trim(), password)
-      router.replace(user.role === 'Admin' ? '/admin' : '/home')
+      if (mode !== 'login') {
+        await apiClient.post(
+          '/api/auth/recovery',
+          mode === 'reset' ? { token, newPassword: password } : { email },
+        );
+        say(
+          mode === 'reset'
+            ? 'Password updated. Sign in again.'
+            : 'If eligible, check your email for a link. Contact HR if no message arrives.',
+        );
+        setPassword('');
+        setMode('login');
+        return;
+      }
+      const user = await login(email.trim(), password);
+      router.replace(user.role === 'Admin' ? '/admin' : user.role === 'Display' ? '/admin/qr-screen' : '/home');
     } catch (err) {
-      setError(apiErrorMessage(err))
+      setError(apiErrorMessage(err));
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-navy px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center text-white">
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between" aria-hidden>
+        <div className="flex items-center gap-3"><BrandLogo size={48} /><strong>Zennova HR</strong></div>
+        <div><div className="mb-8 grid w-56 grid-cols-3 gap-3">{[0,1,2,3,4,5].map(i=><span key={i} className={`h-16 rounded-[14px] ${i%3?'bg-white/10':'bg-primary'}`} />)}</div>
+        <h2 className="max-w-md text-4xl font-semibold leading-tight">Attendance, leave and reports in one calm workspace.</h2>
+        <p className="mt-4 max-w-md text-slate-300">QR check-in for your whole team, with clear daily records.</p></div>
+        <p className="text-sm text-slate-400">by Zennova</p>
+      </section>
+      <section className="flex items-center justify-center bg-surface px-4 py-10"><div className="w-full max-w-md">
+        <div className="mb-6 text-center lg:text-left">
           <span className="mb-3 flex justify-center">
             <BrandLogo size={72} />
           </span>
           <h1 className="text-3xl font-extrabold">HR Attendance</h1>
-          <p className="mt-1 text-sm text-blue-200">QR check-in for your whole team</p>
-          <p className="mt-1 text-xs font-semibold tracking-wide text-blue-300">by Zennova</p>
+          <p className="mt-1 text-sm text-slate-500">QR check-in for your whole team</p>
+          <p className="mt-1 text-xs font-semibold tracking-wide text-primary">by Zennova</p>
         </div>
         <Card>
           <form onSubmit={onSubmit} className="space-y-4">
-            <Input label="Email" type="email" autoComplete="email" required
-              value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.local" />
-            <Input label="Password" type="password" autoComplete="current-password" required
-              value={password} onChange={(e) => setPassword(e.target.value)} />
+            {notice && <p role="status">{notice}</p>}
+            {mode !== 'reset' && (
+              <Input
+                label="Email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@company.local"
+              />
+            )}
+            {mode !== 'forgot' && (
+              <Input
+                label={mode === 'reset' ? 'New password' : 'Password'}
+                type="password"
+                minLength={mode === 'reset' ? 8 : undefined}
+                autoComplete={mode === 'reset' ? 'new-password' : 'current-password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
             {error && (
-              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+              <p
+                role="alert"
+                className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
+              >
                 {error}
               </p>
             )}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy
+                ? 'Please wait…'
+                : mode === 'reset'
+                  ? 'Reset password'
+                  : mode === 'forgot'
+                    ? 'Request reset link'
+                    : 'Sign in'}
             </Button>
           </form>
-          {/* Demo credentials exist only in local development seeds. */}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500">
-              <p className="font-semibold text-slate-600">Demo accounts (local dev only)</p>
-              <p>Admin — admin@company.local / Admin123!</p>
-              <p>Employee — aung@company.local / Employee123!</p>
-            </div>
-          )}
+          <button
+            className="mt-2 min-h-11 text-sm font-semibold text-primary"
+            disabled={busy}
+            onClick={() => {
+              setMode(mode === 'login' ? 'forgot' : 'login');
+              setPassword('');
+              say('');
+              setError('');
+            }}
+          >
+            {mode === 'login' ? 'Forgot password?' : 'Back to sign in'}
+          </button>
         </Card>
-      </div>
+      </div></section>
     </main>
-  )
+  );
 }

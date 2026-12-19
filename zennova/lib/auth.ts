@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
-import { requireSecret } from './db';
+import { db, requireSecret } from './db';
 import { AppError } from './errors';
-import type { Role } from './enums';
+import { ROLES, roleAllowed, type Role } from './enums';
 
 export interface TokenUser {
   id: number;
@@ -10,29 +11,31 @@ export interface TokenUser {
 
 const ISSUER = 'HrApi';
 const AUDIENCE = 'HrWeb';
-const EXPIRE_HOURS = 12;
+const ACCESS_SECONDS = 15 * 60;
 
 function key(): Uint8Array {
   return new TextEncoder().encode(requireSecret('JWT_SECRET'));
 }
 
-/** HS256 JWT, 12h expiry — same claims the .NET JwtTokenService issued. */
-export async function createToken(employee: {
-  id: number;
-  fullName: string;
-  email: string;
-  role: Role;
-}): Promise<{ token: string; expiresAtUtc: string }> {
-  const expires = new Date(Date.now() + EXPIRE_HOURS * 60 * 60 * 1000);
+export async function createToken(
+  employee: {
+    id: number;
+    fullName: string;
+    email: string;
+    role: Role;
+  },
+  sid: string,
+): Promise<{ token: string; expiresAtUtc: string }> {
+  const expires = new Date(Date.now() + ACCESS_SECONDS * 1000);
   const token = await new SignJWT({
-    name: employee.fullName,
-    email: employee.email,
+    sid,
     role: employee.role,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(String(employee.id))
     .setIssuer(ISSUER)
     .setAudience(AUDIENCE)
+    .setJti(randomUUID())
     .setIssuedAt()
     .setExpirationTime(expires)
     .sign(key());
@@ -43,23 +46,32 @@ export async function createToken(employee: {
  * Reads the logged-in employee from the Bearer token.
  * Pass a role to require it (403 when the token has the other role).
  */
-export async function requireUser(req: Request, role?: Role): Promise<TokenUser> {
+export async function requireUser(req: Request, role?: Role | Role[], allowDisplay = false): Promise<TokenUser> {
   const header = req.headers.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) throw AppError.unauthorized('Your session is invalid. Please log in again.');
 
   let payload;
   try {
-    ({ payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE }));
+    ({ payload } = await jwtVerify(token, key(), {
+      algorithms: ['HS256'],
+      requiredClaims: ['exp', 'sid'],
+      issuer: ISSUER,
+      audience: AUDIENCE,
+    }));
   } catch {
     throw AppError.unauthorized('Your session is invalid. Please log in again.');
   }
 
   const id = Number(payload.sub);
   const userRole = payload.role as Role;
-  if (!Number.isInteger(id) || (userRole !== 'Admin' && userRole !== 'Employee')) {
+  if (!Number.isInteger(id) || !ROLES.includes(userRole)) {
     throw AppError.unauthorized('Your session is invalid. Please log in again.');
   }
-  if (role && userRole !== role) throw AppError.forbidden();
+  const [active] = await db()`SELECT 1 FROM hr_sessions h JOIN "Employees" e ON e."Id"=h.employee
+    WHERE h.id=${payload.sid as string}::uuid AND h.employee=${id} AND h.expires>now()
+    AND e."Version"=h.version AND e."IsActive" AND e."Role"=${ROLES.indexOf(userRole)}`;
+  if (!active) throw AppError.unauthorized('Session expired. Please sign in again.');
+  if (!roleAllowed(userRole, role, allowDisplay)) throw AppError.forbidden();
   return { id, role: userRole };
 }

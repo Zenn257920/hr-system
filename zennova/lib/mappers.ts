@@ -1,10 +1,4 @@
-import {
-  ATTENDANCE_STATUSES,
-  LEAVE_STATUSES,
-  LEAVE_TYPES,
-  ROLES,
-  enumName,
-} from './enums';
+import { ATTENDANCE_STATUSES, LEAVE_STATUSES, LEAVE_TYPES, ROLES, enumName } from './enums';
 
 /**
  * Row -> DTO mapping in exactly one place (mirrors HrApi/Services/Mappers.cs).
@@ -37,6 +31,8 @@ export function toCurrentUser(e: Row) {
 export function toEmployee(e: Row) {
   return {
     ...toCurrentUser(e),
+    joined: e.joined,
+    ended: e.ended,
     departmentId: (e.DepartmentId as number | null) ?? null,
     shiftId: (e.ShiftId as number | null) ?? null,
     shiftName: (e.ShiftName as string | null) ?? null,
@@ -52,7 +48,7 @@ export function toAttendance(a: Row) {
     employeeId: a.EmployeeId as number,
     employeeName: (a.EmployeeName as string) ?? '',
     departmentName: (a.DepartmentName as string | null) ?? null,
-    workDate: dateOnly(a.WorkDate),
+    workDate: dateOnly(a.DayKey ?? a.WorkDate),
     checkInUtc: checkIn,
     checkOutUtc: checkOut,
     status: enumName(ATTENDANCE_STATUSES, a.Status as number),
@@ -68,9 +64,12 @@ export function toLeave(l: Row) {
     id: l.Id as number,
     employeeId: l.EmployeeId as number,
     employeeName: (l.EmployeeName as string) ?? '',
-    startDate: dateOnly(l.StartDate),
-    endDate: dateOnly(l.EndDate),
-    type: enumName(LEAVE_TYPES, l.Type as number),
+    startDate: dateOnly(l.FirstDay ?? l.StartDate),
+    endDate: dateOnly(l.LastDay ?? l.EndDate),
+    type: l.LeaveName ?? enumName(LEAVE_TYPES, l.Type as number),
+    half: l.Half,
+    units: l.Units == null ? null : Number(l.Units),
+    decision: l.Decision,
     reason: l.Reason as string,
     status: enumName(LEAVE_STATUSES, l.Status as number),
     createdAtUtc: iso(l.CreatedAtUtc) as string,
@@ -87,6 +86,8 @@ export function toShift(s: Row) {
     name: s.Name as string,
     startTime: String(s.StartTime).slice(0, 5),
     endTime: String(s.EndTime).slice(0, 5),
+    days: s.Days,
+    cutoff: s.CutoffMinutes,
     graceMinutes: s.GraceMinutes as number,
   };
 }

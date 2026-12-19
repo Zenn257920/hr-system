@@ -4,7 +4,7 @@ import { handler, noContent, preflight, readBody, requiredString } from '@/lib/h
 
 export const OPTIONS = preflight;
 export const POST = handler(async (req) => {
-  const user = await requireUser(req);
+  const user = await requireUser(req, undefined, true);
   const body = await readBody(req);
   const currentPassword = requiredString(body, 'currentPassword');
   const newPassword = requiredString(body, 'newPassword', { min: 8 });

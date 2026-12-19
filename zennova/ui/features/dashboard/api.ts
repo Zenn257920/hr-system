@@ -1,6 +1,7 @@
-import { apiClient } from '../../lib/apiClient'
-import type { DashboardToday } from '../../types'
+import { apiClient } from '../../lib/apiClient';
+import type { DashboardToday } from '../../types';
 
 export const dashboardApi = {
-  today: () => apiClient.get<DashboardToday>('/api/dashboard/today').then((r) => r.data),
-}
+  today: (view: string) =>
+    apiClient.get<DashboardToday>('/api/dashboard/today', { params: { view } }).then((r) => r.data),
+};

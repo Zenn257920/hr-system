@@ -6,7 +6,7 @@ function allowedOrigins(): string[] {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  return [...fromEnv, 'http://localhost:5173'];
+  return fromEnv;
 }
 
 function corsHeaders(req: Request): Record<string, string> {
@@ -21,7 +21,10 @@ function corsHeaders(req: Request): Record<string, string> {
 }
 
 export function json(req: Request, data: unknown, status = 200): Response {
-  return Response.json(data, { status, headers: corsHeaders(req) });
+  return Response.json(data, {
+    status,
+    headers: { ...corsHeaders(req), 'Cache-Control': 'private,no-store' },
+  });
 }
 
 export function noContent(req: Request): Response {
@@ -55,7 +58,11 @@ export function handler<Ctx>(
       if (error instanceof AppError) {
         return problem(req, error.status, error.title, error.message);
       }
-      console.error('Unhandled error on', new URL(req.url).pathname, error);
+      console.error(
+        'Unhandled error on',
+        new URL(req.url).pathname,
+        (error as { code?: string }).code,
+      );
       return problem(req, 500, 'Server Error', 'Something went wrong. Please try again.');
     }
   };
@@ -63,6 +70,11 @@ export function handler<Ctx>(
 
 export async function readBody(req: Request): Promise<Record<string, unknown>> {
   try {
+    if (
+      Number(req.headers.get('content-length')) > 100000 ||
+      !req.headers.get('content-type')?.toLowerCase().startsWith('application/json')
+    )
+      throw Error();
     const body = (await req.json()) as unknown;
     if (body && typeof body === 'object' && !Array.isArray(body)) {
       return body as Record<string, unknown>;
@@ -93,6 +105,8 @@ export function requiredString(
   if (opts.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
     throw AppError.badRequest(`${field} must be a valid email address.`);
   }
+  if (['newPassword', 'tempPassword'].includes(field) && Buffer.byteLength(value) > 72)
+    throw AppError.badRequest('Password exceeds 72 UTF-8 bytes.');
   return value;
 }
 
