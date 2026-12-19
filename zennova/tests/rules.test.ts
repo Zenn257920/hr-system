@@ -129,3 +129,29 @@ test('timesheet summarize totals per task/project/employee', () => {
   assert.deepEqual(result.byEmployee, [{ id: 1, name: 'E1', hours: 4 }, { id: 2, name: 'E2', hours: 3 }]);
   assert.equal(summarize([]).totalHours, 0);
 });
+
+import { canTransition } from '../lib/timesheet';
+
+test('kanban transitions: employee works, assigner reviews', () => {
+  const task = { assignee: 2, createdBy: 3 };
+  const employee = { id: 2, role: 'Employee' };
+  const leader = { id: 3, role: 'Employee' };
+  const other = { id: 4, role: 'Employee' };
+  const admin = { id: 1, role: 'Admin' };
+  // Employee accepts/works only.
+  assert.equal(canTransition(employee, task, 'To Do', 'In Progress'), true);
+  assert.equal(canTransition(employee, task, 'Re-Develop', 'In Progress'), true);
+  assert.equal(canTransition(employee, task, 'In Progress', 'In Review'), false);
+  assert.equal(canTransition(employee, task, 'In Review', 'Done'), false);
+  assert.equal(canTransition(employee, task, 'In Progress', 'Cancel'), false);
+  // Assigner (Team Leader) reviews.
+  assert.equal(canTransition(leader, task, 'In Progress', 'In Review'), true);
+  assert.equal(canTransition(leader, task, 'In Review', 'Done'), true);
+  assert.equal(canTransition(leader, task, 'In Review', 'Re-Develop'), true);
+  assert.equal(canTransition(leader, task, 'To Do', 'Cancel'), true);
+  assert.equal(canTransition(leader, task, 'In Review', 'In Progress'), false);
+  // Nobody else, admin everything, legacy Pending alias.
+  assert.equal(canTransition(other, task, 'To Do', 'In Progress'), false);
+  assert.equal(canTransition(admin, task, 'In Review', 'Done'), true);
+  assert.equal(taskStatus('Pending'), 'To Do');
+});

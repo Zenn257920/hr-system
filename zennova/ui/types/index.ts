@@ -13,6 +13,7 @@ export interface CurrentUser {
   role: Role;
   position: string;
   departmentName: string | null;
+  isTeamLeader?: boolean;
   joined?: string | null;
 }
 
@@ -35,6 +36,7 @@ export interface Employee {
   shiftId: number | null;
   shiftName: string | null;
   isActive: boolean;
+  isTeamLeader?: boolean;
 }
 
 export interface Department {
@@ -98,31 +100,54 @@ export type DashboardToday = Awaited<
   ReturnType<typeof import('@/lib/dashboard').getDashboardToday>
 >;
 
-export type TaskStatus = 'Pending' | 'In Progress' | 'Done';
+export type TaskStatus = 'To Do' | 'In Progress' | 'In Review' | 'Done' | 'Re-Develop' | 'Cancel';
+export type TaskPriority = 'Low' | 'Medium' | 'High';
 export type ProjectStatus = 'Active' | 'Completed' | 'Archived';
 
 export interface Project {
   id: number;
   name: string;
+  code: string;
   description: string;
   status: ProjectStatus;
   taskCount: number;
   doneCount: number;
   loggedHours: number;
+  leaderIds: number[];
+  leaderNames: string[];
+  canCreate: boolean;
 }
 
 export interface Task {
   id: number;
+  taskKey: string;
   projectId: number;
   projectName: string;
   title: string;
   description: string;
   assigneeId: number;
   assigneeName: string;
+  departmentName: string | null;
+  reporterId: number | null;
+  reporterName: string | null;
+  reportToId: number | null;
+  reportToName: string | null;
   status: TaskStatus;
+  priority: TaskPriority;
+  taskType: string;
+  acceptance: string;
+  isFrozen: boolean;
+  assignedAt: string | null;
   deadline: string | null;
   estimatedHours: number;
   loggedHours: number;
+}
+
+export interface AssignableEmployee {
+  id: number;
+  fullName: string;
+  departmentName: string | null;
+  isTeamLeader: boolean;
 }
 
 export interface TimeEntry {

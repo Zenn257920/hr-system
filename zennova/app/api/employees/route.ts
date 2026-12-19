@@ -38,6 +38,7 @@ export const POST = handler(async (req) => {
     position: optionalString(body, 'position', 120),
     departmentId: optionalId(body, 'departmentId'),
     shiftId: optionalId(body, 'shiftId'),
+    isTeamLeader: body.isTeamLeader === true,
   });
   return json(req, created, 201);
 });

@@ -38,14 +38,13 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/admin/employees', label: 'Employees', icon: <IconUsers /> },
       { to: '/admin/leave', label: 'Leave Requests', icon: <IconCalendar /> },
       { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
-      { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> },
+      { to: '/admin/tasks', label: 'Tasks & Timesheet', icon: <IconCheckSquare /> },
     ],
   },
   {
     title: 'Insights',
     items: [
       { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
-      { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> },
     ],
   },
   { title: 'System', items: [{ to: '/admin/settings', label: 'Settings', icon: <IconLock /> }] },
@@ -54,8 +53,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: <IconHome /> },
   { to: '/my-attendance', label: 'Attendance', icon: <IconClock /> },
   { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
-  { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
-  { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
+  { to: '/my-tasks', label: 'Tasks & Timesheet', icon: <IconCheckSquare /> },
 ];
 export function AppLayout({ children }: { children: ReactNode }) {
   const { t, my } = usePrefs();
@@ -110,15 +108,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
     ? [
         { to: '/admin/leave', label: 'Leave', icon: <IconCalendar /> },
         { to: '/admin/projects', label: 'Projects', icon: <IconFolder /> },
-        { to: '/admin/tasks', label: 'Tasks', icon: <IconCheckSquare /> },
-        { to: '/admin/timesheet', label: 'Timesheet', icon: <IconClock /> },
+        { to: '/admin/tasks', label: 'Tasks & Timesheet', icon: <IconCheckSquare /> },
         { to: '/admin/reports', label: 'Reports', icon: <IconChart /> },
         { to: '/admin/settings', label: 'Settings', icon: <IconLock /> },
       ]
     : [
         { to: '/my-leave', label: 'Leave', icon: <IconCalendar /> },
-        { to: '/my-tasks', label: 'My tasks', icon: <IconCheckSquare /> },
-        { to: '/my-timesheet', label: 'Timesheet', icon: <IconClock /> },
+        { to: '/my-tasks', label: 'Tasks & Timesheet', icon: <IconCheckSquare /> },
       ];
   return (
     <div className="min-h-dvh md:flex">

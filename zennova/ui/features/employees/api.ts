@@ -12,6 +12,7 @@ export interface EmployeeForm {
   departmentId: number | null;
   shiftId: number | null;
   isActive?: boolean;
+  isTeamLeader?: boolean;
 }
 
 export const employeesApi = {

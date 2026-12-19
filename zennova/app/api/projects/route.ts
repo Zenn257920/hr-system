@@ -14,8 +14,10 @@ export const POST = handler(async (req) => {
   const body = await readBody(req);
   const created = await createProject(user, {
     name: requiredString(body, 'name', { max: 200 }),
+    code: body.code,
     description: optionalString(body, 'description', 1000),
     status: body.status,
+    leaderIds: body.leaderIds,
   });
   return json(req, created, 201);
 });

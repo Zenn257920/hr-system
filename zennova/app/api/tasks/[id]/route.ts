@@ -11,7 +11,7 @@ export const PATCH = handler(async (req, ctx: { params: Promise<{ id: string }> 
 });
 
 export const DELETE = handler(async (req, ctx: { params: Promise<{ id: string }> }) => {
-  await requireUser(req, 'Admin');
-  await deleteTask(pathId((await ctx.params).id));
+  const user = await requireUser(req, ['Admin', 'Employee']);
+  await deleteTask(user, pathId((await ctx.params).id));
   return noContent(req);
 });

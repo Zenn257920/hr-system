@@ -202,6 +202,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
     departmentId: employee?.departmentId ?? null,
     shiftId: employee?.shiftId ?? null,
     isActive: employee?.isActive ?? true,
+    isTeamLeader: employee?.isTeamLeader ?? false,
   });
   const [error, setError] = useState('');
   const set = (patch: Partial<EmployeeForm>) => setForm((f) => ({ ...f, ...patch }));
@@ -316,6 +317,17 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             ))}
           </Select>
         </div>
+        {form.role === 'Employee' && (
+          <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-slate-700">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-[#2563eb]"
+              checked={form.isTeamLeader}
+              onChange={(e) => set({ isTeamLeader: e.target.checked })}
+            />
+            {t('Team Leader')}
+          </label>
+        )}
         {employee && (
           <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-slate-700">
             <input

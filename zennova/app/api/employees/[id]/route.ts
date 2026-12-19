@@ -38,6 +38,7 @@ export const PUT = handler(async (req, ctx: Ctx) => {
     departmentId: optionalId(body, 'departmentId'),
     shiftId: optionalId(body, 'shiftId'),
     isActive: typeof body.isActive === 'boolean' ? body.isActive : true,
+    isTeamLeader: body.isTeamLeader === true,
   });
   return json(req, updated);
 });

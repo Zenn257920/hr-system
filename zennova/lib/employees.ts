@@ -61,6 +61,7 @@ export interface EmployeeInput {
   position: string;
   departmentId: number | null;
   shiftId: number | null;
+  isTeamLeader?: boolean;
 }
 
 function dates(input: EmployeeInput) {
@@ -91,10 +92,10 @@ export async function createEmployee(
   const rows = await sql`
     INSERT INTO "Employees"
       ("Joined","Ended","FullName", "Email", "PasswordHash", "Role", "Position",
-       "DepartmentId", "ShiftId", "IsActive", "CreatedAtUtc")
+       "DepartmentId", "ShiftId", "IsActive", "CreatedAtUtc", is_team_leader)
     VALUES (${input.joined || yangonToday()},${input.ended || null},${input.fullName.trim()}, ${email}, ${hash}, ${roleValue(input.role)},
             ${input.position.trim()}, ${input.departmentId}, ${input.shiftId},
-            true, now())
+            true, now(), ${input.isTeamLeader === true && roleValue(input.role) === 1})
     RETURNING "Id"`;
   return getEmployee(rows[0].Id as number);
 }
@@ -112,6 +113,7 @@ export async function updateEmployee(id: number, input: EmployeeInput & { isActi
       "Position" = ${input.position.trim()},
       "DepartmentId" = ${input.departmentId},
       "ShiftId" = ${input.shiftId},
+      is_team_leader = ${input.isTeamLeader === true && roleValue(input.role) === 1},
       "IsActive" = ${input.isActive}
     WHERE "Id" = ${id}`;
   return getEmployee(id);

@@ -16,7 +16,8 @@ export const GET = handler(async (req) => {
 });
 
 export const POST = handler(async (req) => {
-  const user = await requireUser(req, 'Admin');
+  // Admin, or a Team Leader granted the project (checked in createTask).
+  const user = await requireUser(req, ['Admin', 'Employee']);
   const body = await readBody(req);
   if (typeof body.projectId !== 'number' || typeof body.assigneeId !== 'number')
     throw AppError.badRequest('projectId and assigneeId are required.');
@@ -26,6 +27,10 @@ export const POST = handler(async (req) => {
     description: optionalString(body, 'description', 2000),
     assigneeId: body.assigneeId,
     status: body.status,
+    priority: body.priority,
+    taskType: typeof body.taskType === 'string' ? body.taskType : undefined,
+    reportToId: typeof body.reportToId === 'number' ? body.reportToId : null,
+    isFrozen: body.isFrozen === true,
     deadline: typeof body.deadline === 'string' && body.deadline ? body.deadline : null,
     estimatedHours: body.estimatedHours,
   });
