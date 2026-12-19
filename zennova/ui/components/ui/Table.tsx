@@ -1,4 +1,5 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 import { useState } from 'react';
 import type { Sheet } from '../../lib/export';
 import { Button, EmptyState } from './index';
@@ -11,24 +12,27 @@ export function Pagination({
   set: (p: number) => void;
   count: number;
 }) {
+  const { t } = usePrefs();
   return count > 1 ? (
     <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-sm">
       <Button variant="ghost" disabled={!page} onClick={() => set(page - 1)}>
-        Previous
+        {t('Previous')}{' '}
       </Button>
       {page + 1} / {count}
       <Button variant="ghost" disabled={page + 1 >= count} onClick={() => set(page + 1)}>
-        Next
+        {t('Next')}{' '}
       </Button>
     </div>
   ) : null;
 }
 export function Table({ sheet }: { sheet: Sheet }) {
+  const { t } = usePrefs();
   const [index, set] = useState(0);
-  const [columns, ...rows] = sheet;
+  const [header, ...rows] = sheet;
+  const columns = header.map((c) => t(String(c)));
   const count = Math.ceil(rows.length / 25),
     page = Math.min(index, count - 1);
-  if (!rows.length) return <EmptyState message="No matching records." />;
+  if (!rows.length) return <EmptyState message={t('No matching records.')} />;
   return (
     <>
       <div className="overflow-auto">

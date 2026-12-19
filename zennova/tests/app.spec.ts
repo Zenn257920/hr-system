@@ -1,19 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { decodeJwt } from 'jose';
-async function login(page: Page) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('may@example.test');
-  await page.locator('input[type=password]').fill('TestPassword!');
-  const response = page.waitForResponse('**/api/auth/login');
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  const result = await response;
-  expect(result.status(), await result.text()).toBe(200);
-  const { token } = await result.json();
-  const { exp, iat } = decodeJwt(token);
-  expect(exp! - iat!).toBe(900);
-  await expect(page.getByText('Hello, May')).toBeVisible();
-  return token;
-}
+import { login } from './login';
 test('chart, mobile navigation and reports', async ({ page }) => {
   await login(page);
   const bar = page.locator('[data-bar="1"]').first();
@@ -25,11 +12,20 @@ test('chart, mobile navigation and reports', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    if ([375, 1440].includes(width))
-      await page.screenshot({ path: 'tests/screens/dashboard-' + width + '.png', fullPage: true });
+    if ([375, 1440].includes(width)) {
+      await page.setViewportSize({
+        width,
+        height: await page.evaluate(() => document.documentElement.scrollHeight),
+      });
+      await page.screenshot({
+        path: 'tests/screens/after-dashboard-' + width + '.png',
+        fullPage: true,
+      });
+    }
   }
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByText('Lin', { exact: true }).first()).toBeVisible();
+  await page.locator('summary').filter({ hasText: 'Export' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'CSV', exact: true }).click();
   const file = await download;
@@ -46,11 +42,9 @@ test('scheduled refresh, missed deadline, deduplication, failure', async ({ page
     calls++;
     if (calls === 3) return route.fulfill({ status: 401, json: {} });
     const response = await route.fetch();
-    const data = await response.json();
-    const parts = data.token.split('.');
-    const claims = { ...decodeJwt(data.token), exp: expiry / 1000 + calls * 900 };
-    parts[1] = Buffer.from(JSON.stringify(claims)).toString('base64url');
-    await route.fulfill({ json: { ...data, token: parts.join('.') } });
+    // The API runs on real time. Restore that clock before consuming its signed response.
+    await page.clock.setSystemTime(Date.now());
+    await route.fulfill({ response });
   });
   await page.route('**/api/dashboard/**', (r) => r.fulfill({ status: 503, json: {} }));
   await page.clock.fastForward(expiry - 62000 - (await page.evaluate(() => Date.now())));
@@ -101,7 +95,9 @@ test('session restore, fallback, logout and revocation', async ({ page }) => {
     if (r.url().endsWith('/auth/refresh')) count++;
   });
   await page.reload();
-  await expect(page.getByText('Hello, May')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Good (morning|afternoon|evening), May/ }),
+  ).toBeVisible();
   expect(count).toBe(1);
   await page.route('**/api/attendance?**', (r) =>
     ++attempts === 1 ? r.fulfill({ status: 401, json: {} }) : r.continue(),
@@ -111,6 +107,7 @@ test('session restore, fallback, logout and revocation', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Attendance', exact: true })).toBeVisible();
   await expect.poll(() => attempts).toBe(2);
   expect(count).toBe(2);
+  await page.locator('aside button[aria-expanded]').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   expect(
@@ -174,12 +171,9 @@ test('requests queue behind one refresh and logout cannot resurrect a session', 
     refreshes++;
     const response = await route.fetch();
     await gate;
-    const data = await response.json();
-    const parts = data.token.split('.');
-    parts[1] = Buffer.from(
-      JSON.stringify({ ...decodeJwt(data.token), exp: decodeJwt(token).exp! + 900 }),
-    ).toString('base64url');
-    await route.fulfill({ json: { ...data, token: parts.join('.') } });
+    // Match the browser clock to the server before using its signed response.
+    await page.clock.setSystemTime(Date.now());
+    await route.fulfill({ response });
   });
   await page.route('**/api/attendance?**', async (route) => {
     api++;
@@ -198,6 +192,7 @@ test('requests queue behind one refresh and logout cannot resurrect a session', 
   release();
   await expect.poll(() => api).toBe(2);
   expect(refreshes).toBe(1);
+  await page.locator('aside button[aria-expanded]').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   await page.clock.fastForward(1900000);
@@ -257,10 +252,14 @@ test('corrections, settings, mobile screens and logout during refresh', async ({
   for (const width of [320, 375, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     for (const link of ['Employees', 'Attendance', 'Reports', 'Settings']) {
-      await page
-        .getByRole('navigation', { name: 'Main' })
-        .getByRole('link', { name: link, exact: true })
-        .click();
+      if (width < 768 && ['Reports', 'Settings'].includes(link)) {
+        await page.getByRole('button', { name: 'More' }).click();
+        await page.getByRole('dialog').getByRole('link', { name: link, exact: true }).click();
+      } else
+        await page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: link, exact: true })
+          .click();
       await expect(page.getByRole('heading', { name: link, exact: true })).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -282,6 +281,7 @@ test('corrections, settings, mobile screens and logout during refresh', async ({
   await page.clock.setSystemTime(decodeJwt(token).exp! * 1000 - 1000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await pending;
+  await page.locator('aside button[aria-expanded]').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   const done = page.waitForResponse('**/api/auth/refresh');

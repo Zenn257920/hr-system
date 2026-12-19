@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans Myanmar';
+  src: url('/fonts/myanmar/noto-sans-myanmar-myanmar-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 @theme {
   --color-primary: #2563eb;
   --color-primary-dark: #1d4ed8;
@@ -12,7 +24,8 @@
 
 body {
   @apply bg-surface text-slate-900 antialiased;
-  font-size:14px; font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
   font-family: var(--font-sans);
 }
 
@@ -51,30 +64,33 @@ nav.fixed {
 nav.fixed > div {
   overflow-x: auto;
 }
-nav.fixed a { min-width:0; }
+nav.fixed a {
+  min-width: 0;
+}
 aside {
   overflow-y: auto;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-primary:#60a5fa; --color-primary-dark:#93c5fd;
-  --color-white:#172033; --color-surface:#0b1120;
-  --color-slate-50:#1e293b; --color-slate-100:#1e293b; --color-slate-200:#334155;
-  --color-slate-400:#94a3b8; --color-slate-500:#94a3b8; --color-slate-600:#cbd5e1;
-  --color-slate-700:#e2e8f0; --color-slate-800:#f1f5f9; --color-slate-900:#f1f5f9;
+  --color-primary: #60a5fa;
+  --color-primary-dark: #93c5fd;
+  --color-white: #172033;
+  --color-surface: #0b1120;
+  --color-slate-50: #1e293b;
+  --color-slate-100: #1e293b;
+  --color-slate-200: #334155;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f1f5f9;
 }
 [data-theme='dark'] .text-white {
   color: white;
 }
 [data-theme='dark'] .text-primary {
   color: #94c2ff;
-}
-[data-theme='dark']
-  :is(.text-emerald-700, .text-amber-700, .text-red-700, .text-violet-700):not([class*='bg-']) {
-  filter: brightness(1.9);
-}
-[data-theme='dark'] .bg-blue-50 {
-  color: #15489a;
 }
 @media (max-width: 480px) {
   [role='dialog'] .flex.gap-2 {
@@ -155,7 +171,7 @@ aside {
 }
 
 html[lang='my'] body {
-  font-family: 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+  font-family: 'Noto Sans Myanmar', Inter, 'Myanmar Text', sans-serif;
   line-height: 1.85;
 }
 html[lang='my'] nav a {
@@ -163,10 +179,177 @@ html[lang='my'] nav a {
   line-height: 1.8;
 }
 @media (max-width: 639px) {
-  nav.fixed a { min-width:0; }
+  nav.fixed a {
+    min-width: 0;
+  }
 }
 
 /* redesign-v3 tokens */
-:root{--radius-card:14px;--radius-control:9px;--shadow-card:0 1px 2px rgb(15 23 42/.04),0 1px 3px rgb(15 23 42/.06)}
-section.rounded-2xl{border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
-button,a,input,select{transition:background-color .18s,color .18s,border-color .18s,box-shadow .18s,transform .18s}
+:root {
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --shadow-card: 0 1px 2px rgb(15 23 42/0.04), 0 1px 3px rgb(15 23 42/0.06);
+}
+section.rounded-2xl {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+button,
+a,
+input,
+select {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+/* Preserve readable contrast on filled controls in both themes. */
+:root {
+  --color-accent: #c2410c;
+  --color-slate-500: #55657b;
+}
+:root[data-theme='dark'] {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-blue-50: #162f54;
+  --color-blue-700: #a7cdff;
+  --color-emerald-50: #10352f;
+  --color-emerald-700: #6ee7b7;
+  --color-red-50: #421e2b;
+  --color-red-700: #fda4af;
+  --color-amber-50: #402d15;
+  --color-amber-700: #fcd34d;
+  --color-violet-50: #342653;
+  --color-violet-700: #d4bfff;
+  --color-slate-500: #a6b6cc;
+}
+[data-theme='dark'] :is(.bg-blue-50, .text-blue-700) {
+  color: var(--color-blue-700);
+}
+[data-theme='dark'] .text-red-600 {
+  color: var(--color-red-700);
+}
+[data-theme='dark'] :is(.bg-red-600, .bg-red-600:hover) {
+  background: #b91c1c;
+}
+[data-theme='dark'] [class*='bg-slate-900/50'] {
+  background: rgb(2 6 23/0.68);
+}
+[data-theme='dark'] :focus-visible {
+  outline-color: var(--color-blue-700);
+}
+aside :is(.text-slate-500, .text-slate-400) {
+  color: #a6b6cc;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-slate-500);
+}
+button:disabled {
+  opacity: 1;
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+  cursor: not-allowed;
+}
+button:enabled:active {
+  transform: scale(0.98);
+}
+button:enabled,
+summary {
+  cursor: pointer;
+}
+button svg,
+nav svg,
+.quick-actions svg {
+  flex-shrink: 0;
+}
+.quick-actions a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  min-height: 44px;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-control);
+}
+.quick-actions a:hover {
+  background: var(--color-slate-50);
+  border-color: currentColor;
+}
+html[lang='my']
+  :is(h1, h2, h3, p, button, label, a, summary, select, input, span, th, td, dt, dd, legend, li) {
+  line-height: 1.9;
+  letter-spacing: normal;
+}
+html[lang='my'] .truncate:not(aside *) {
+  white-space: normal;
+  overflow: visible;
+}
+@media (max-width: 767px) {
+  body header.sticky,
+  body header.sticky .flex {
+    gap: 0.35rem;
+  }
+  body header.sticky {
+    padding-inline: 0.65rem;
+  }
+  body header.sticky button {
+    padding-inline: 0.45rem;
+  }
+  body header.sticky nav {
+    font-size: 0.8rem;
+  }
+  nav.fixed > div {
+    overflow: visible;
+  }
+  nav.fixed :is(button, a) > span:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+  }
+  nav.fixed :is(button, a) {
+    justify-content: flex-start;
+    padding-inline: 2px;
+  }
+  main {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  }
+  .save-bar {
+    bottom: calc(5.3rem + env(safe-area-inset-bottom));
+  }
+  html[lang='my'] .save-bar {
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+  input,
+  select,
+  textarea {
+    scroll-margin-block: 7rem;
+  }
+}
+@media (max-width: 359px) {
+  body header.sticky nav {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [role='dialog'] > div {
+    animation: enter-panel 0.18s ease-out;
+  }
+  @keyframes enter-panel {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transform: none !important;
+    translate: none !important;
+  }
+}

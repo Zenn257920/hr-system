@@ -5,7 +5,12 @@ import bcrypt from 'bcryptjs';
 import { spawn } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 const pg = new PGlite();
-for (const f of ['tests/base.sql', 'migrations/001_hr.sql', 'migrations/001_hr.sql'])
+for (const f of [
+  'tests/base.sql',
+  'migrations/001_hr.sql',
+  'migrations/002_display_role.sql',
+  'migrations/003_timesheet.sql',
+])
   await pg.exec(readFileSync(f, 'utf8'));
 await pg.exec(`UPDATE hr_settings SET policy='{"days":[0,1,2,3,4,5,6]}';
 INSERT INTO "Employees" ("FullName","Email","Role","Position","DepartmentId","ShiftId","PasswordHash","IsActive","CreatedAtUtc")

@@ -1,4 +1,5 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 import { useState } from 'react';
 import { Button, Input, Modal } from '../../components/ui';
 import { Table } from '../../components/ui/Table';
@@ -7,6 +8,7 @@ import { employeesApi } from './api';
 import { isDateOnly } from '@/lib/time';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 export function Import() {
+  const { t } = usePrefs();
   const [open, toggle] = useState(false),
     [rows, set] = useState<string[][]>([]),
     [error, fail] = useState('');
@@ -33,7 +35,7 @@ export function Import() {
         position.length > 120 ||
         !isDateOnly(date)
       )
-        return fail('Invalid or duplicate entry at line ' + (i + 2));
+        return fail(t('Invalid or duplicate entry at line') + ' ' + (i + 2));
       seen.add(email.toLowerCase());
     }
     set(parsed);
@@ -60,14 +62,14 @@ export function Import() {
   return (
     <>
       <Button variant="ghost" onClick={() => toggle(true)}>
-        Import CSV
+        {t('Import CSV')}{' '}
       </Button>
       {open && (
-        <Modal title="Import employees" onClose={() => !save.isPending && toggle(false)}>
+        <Modal title={t('Import employees')} onClose={() => !save.isPending && toggle(false)}>
           <p className="mb-4 text-sm">
-            Use the header Name,Email,Position,Joined with simple comma-separated values and ISO
-            dates. Set up password recovery first. Each account receives an unknown random password.
-            Employees must request a reset.
+            {t(
+              'Use the header Name,Email,Position,Joined with simple comma-separated values and ISO dates. Set up password recovery first. Each account receives an unknown random password. Employees must request a reset.',
+            )}{' '}
           </p>
           <Input
             label="CSV file"
@@ -76,13 +78,15 @@ export function Import() {
             disabled={save.isPending}
             onChange={(e) => preview(e.target.files?.[0])}
           />
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           {save.error && (
-            <p role="alert">Stopped at first unsaved row. {apiErrorMessage(save.error)}</p>
+            <p role="alert">
+              {t('Stopped at first unsaved row.')} {t(apiErrorMessage(save.error))}
+            </p>
           )}
           <Table sheet={[['Name', 'Email', 'Position', 'Joined'], ...rows]} />
           <Button disabled={!rows.length || save.isPending} onClick={() => save.mutate()}>
-            Create {rows.length} accounts
+            {t('Create')} {rows.length} {t('accounts')}{' '}
           </Button>
         </Modal>
       )}

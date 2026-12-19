@@ -5,15 +5,23 @@ import { Avatar, Button, Drawer, Input, Spinner } from '../../components/ui';
 import { usePrefs } from '../../components/Preferences';
 import { Table } from '../../components/ui/Table';
 import { apiClient, apiErrorMessage } from '../../lib/apiClient';
-import { formatTime, todayMonth } from '../../lib/format';
+import { formatDate, formatTime, todayMonth } from '../../lib/format';
 import type { AttendanceRecord, Employee, LeaveRequest } from '../../types';
 type History = {
   attendance: AttendanceRecord[];
   leave: LeaveRequest[];
   allowances: Record<string, number | null>;
 };
-export function Profile({ employee: e, close, onEdit }: { employee: Employee; close: () => void; onEdit?: () => void }) {
-  const { t } = usePrefs();
+export function Profile({
+  employee: e,
+  close,
+  onEdit,
+}: {
+  employee: Employee;
+  close: () => void;
+  onEdit?: () => void;
+}) {
+  const { t, my } = usePrefs();
   const [month, setMonth] = useState(todayMonth());
   const { data, error } = useQuery({
     queryKey: ['employees', e.id, 'history', month],
@@ -27,17 +35,17 @@ export function Profile({ employee: e, close, onEdit }: { employee: Employee; cl
       <div className="mb-4 flex gap-3 text-sm">
         <Avatar name={e.fullName} />
         <div>
-          {e.position} · {e.departmentName} · {e.isActive ? 'Active' : 'Inactive'}
+          {e.position} · {e.departmentName} · {t(e.isActive ? 'Active' : 'Inactive')}
           <br />
           {e.email}
           <br />
-          {e.shiftName ?? 'Company schedule'} · {e.joined || 'Account creation'} –{' '}
-          {e.ended || 'Ongoing'}
+          {e.shiftName ?? t('Company schedule')} · {e.joined || t('Account creation')} –{' '}
+          {e.ended || t('Ongoing')}
         </div>
       </div>
       {onEdit && (
         <Button variant="ghost" className="mb-4 w-full" onClick={onEdit}>
-          Edit
+          {t('Edit')}{' '}
         </Button>
       )}
       <Input
@@ -47,21 +55,23 @@ export function Profile({ employee: e, close, onEdit }: { employee: Employee; cl
         onChange={(event) => setMonth(event.target.value)}
       />
       {error ? (
-        <p role="alert">{apiErrorMessage(error)}</p>
+        <p role="alert">{t(apiErrorMessage(error))}</p>
       ) : !data ? (
         <Spinner />
       ) : (
         <>
           <details className="my-3">
-            <summary className="cursor-pointer py-3 font-semibold">Attendance history</summary>
+            <summary className="cursor-pointer py-3 font-semibold">
+              {t('Attendance history')}
+            </summary>
             <Table
               sheet={[
                 ['Day', 'Status', 'In', 'Out'],
                 ...data.attendance.map((r) => [
-                  r.workDate,
-                  r.status,
-                  formatTime(r.checkInUtc),
-                  formatTime(r.checkOutUtc),
+                  formatDate(r.workDate, my),
+                  t(r.status),
+                  formatTime(r.checkInUtc, my),
+                  formatTime(r.checkOutUtc, my),
                 ]),
               ]}
             />
@@ -74,16 +84,25 @@ export function Profile({ employee: e, close, onEdit }: { employee: Employee; cl
               const unknown = rows.some((r) => r.units == null);
               return (
                 <div key={name} className="rounded-[14px] bg-slate-50 p-3 ring-1 ring-slate-200">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{name}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {['Annual', 'Sick', 'Casual', 'Unpaid'].includes(name) ? t(name) : name}
+                  </p>
                   <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
                     {unknown ? '—' : cap === null ? used : cap - used}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {unknown ? 'Needs reconciliation' : cap === null ? t('Used') : `${t('Remaining')} · ${used} ${t('Used')}`}
+                    {unknown
+                      ? t('Needs reconciliation')
+                      : cap === null
+                        ? t('Used')
+                        : `${t('Remaining')} · ${used} ${t('Used')}`}
                   </p>
                   {cap !== null && cap > 0 && !unknown && (
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${Math.min(100, (used / cap) * 100)}%` }}
+                      />
                     </div>
                   )}
                 </div>
@@ -93,7 +112,13 @@ export function Profile({ employee: e, close, onEdit }: { employee: Employee; cl
           <Table
             sheet={[
               ['From', 'To', 'Type', 'Days', 'Status'],
-              ...data.leave.map((r) => [r.startDate, r.endDate, r.type, r.units, r.status]),
+              ...data.leave.map((r) => [
+                formatDate(r.startDate, my),
+                formatDate(r.endDate, my),
+                ['Annual', 'Sick', 'Casual', 'Unpaid'].includes(r.type) ? t(r.type) : r.type,
+                r.units,
+                t(r.status),
+              ]),
             ]}
           />
         </>

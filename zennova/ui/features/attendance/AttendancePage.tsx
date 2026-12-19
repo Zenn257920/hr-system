@@ -1,14 +1,25 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
+import type { Policy } from '@/lib/schedule';
 import { Calendar } from '../../components/ui/Calendar';
 import { Corrections } from './Corrections';
 import { useEffect, useState, type FormEvent } from 'react';
 import { usePrefs } from '../../components/Preferences';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Input, Modal, PageHeader, Select, Spinner } from '../../components/ui';
-import { apiErrorMessage } from '../../lib/apiClient';
+import {
+  EmptyState,
+  Button,
+  Card,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Spinner,
+} from '../../components/ui';
+import { apiClient, apiErrorMessage } from '../../lib/apiClient';
 import type { AttendanceRecord, AttendanceStatus } from '../../types';
-import { AttendanceTable, StatusFilterPills } from './AttendanceTable';
+import { AttendanceTable, StatusFilterPills, STATUS_FILTERS } from './AttendanceTable';
 import { attendanceApi } from './api';
 
 import { yangonToday, localTime, instant, timeToMinutes, zone } from '@/lib/time';
@@ -17,11 +28,10 @@ const toUTC = (v: string) =>
   new Date(instant(v.slice(0, 10), timeToMinutes(v.slice(11)))).toISOString();
 export function AttendancePage() {
   const [date, setDate] = useState(() => yangonToday());
-  const [status, setStatus] = useState(() =>
-    typeof window === 'undefined'
-      ? 'All'
-      : new URLSearchParams(location.search).get('status') || 'All',
-  );
+  const queryStatus = useSearchParams().get('status');
+  const requested = STATUS_FILTERS.find((s) => s === queryStatus) ?? 'All';
+  const [status, setStatus] = useState<string>(requested);
+  useEffect(() => setStatus(requested), [requested]);
   const [correcting, setCorrecting] = useState<AttendanceRecord | null>(null);
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'table' | 'cards'>('table');
@@ -42,13 +52,22 @@ export function AttendancePage() {
       attendanceApi.byDate(date, status === 'All' ? undefined : (status as AttendanceStatus)),
   });
 
+  const rules = useQuery({
+    queryKey: ['attendance-policy'],
+    enabled: data?.length === 0 && status === 'All',
+    queryFn: () => apiClient.get<{ policy: Policy }>('/api/settings').then((r) => r.data.policy),
+  });
+  const holiday = rules.data?.holidays[date];
+  const dayOff = rules.data && !rules.data.days.includes(new Date(date + 'T00:00Z').getUTCDay());
   const filtered = (data ?? []).filter((r) =>
-    `${r.employeeName} ${r.departmentName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()),
+    `${r.employeeName} ${r.departmentName ?? ''}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
 
   return (
     <>
-      <PageHeader title="Attendance" subtitle={'Scheduled attendance · ' + zone} />
+      <PageHeader title={t('Attendance')} subtitle={t('Scheduled attendance') + ' · ' + zone} />
       <Card className="mb-4">
         <div className="flex flex-wrap items-end gap-3">
           <Input
@@ -62,12 +81,16 @@ export function AttendancePage() {
             <Input
               label="Search"
               type="search"
-              placeholder="Search name or department"
+              placeholder={t('Search name or department')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex rounded-[9px] ring-1 ring-slate-200" role="group" aria-label="View">
+          <div
+            className="flex rounded-[9px] ring-1 ring-slate-200"
+            role="group"
+            aria-label={t('View')}
+          >
             {(['table', 'cards'] as const).map((v) => (
               <button
                 key={v}
@@ -93,13 +116,29 @@ export function AttendancePage() {
         )}
       </Card>
       <Card>
-        <Calendar summary={(d) => (d === date ? 'Selected day' : '')} onSelect={setDate} />
+        <Calendar summary={(d) => (d === date ? t('Selected day') : '')} onSelect={setDate} />
         {error ? (
-          <p role="alert">{apiErrorMessage(error)}</p>
+          <p role="alert">{t(apiErrorMessage(error))}</p>
         ) : !date ? (
-          'Select a date'
+          t('Select a date')
         ) : isLoading || !data ? (
           <Spinner />
+        ) : !filtered.length ? (
+          <EmptyState
+            message={
+              data.length && search.trim()
+                ? t('No employees match your search.')
+                : status !== 'All'
+                  ? t('No attendance records match these filters.')
+                  : holiday
+                    ? t('Office closed for {name}.').replace('{name}', () => holiday)
+                    : date > yangonToday()
+                      ? t('Attendance has not started for this date.')
+                      : dayOff && date === yangonToday()
+                        ? t('Today is a non-working day.')
+                        : t('No employees are scheduled for this date.')
+            }
+          />
         ) : (
           <AttendanceTable rows={filtered} onCorrect={setCorrecting} view={view} />
         )}
@@ -116,6 +155,7 @@ export function AttendancePage() {
 }
 
 function CorrectModal({ record, onClose }: { record: AttendanceRecord; onClose: () => void }) {
+  const { t } = usePrefs();
   const queryClient = useQueryClient();
   const [checkIn, setCheckIn] = useState(toLocalInput(record.checkInUtc));
   const [checkOut, setCheckOut] = useState(toLocalInput(record.checkOutUtc));
@@ -147,7 +187,7 @@ function CorrectModal({ record, onClose }: { record: AttendanceRecord; onClose: 
   }
 
   return (
-    <Modal title={`Correct — ${record.employeeName}`} onClose={onClose}>
+    <Modal title={`${t('Correct')} — ${record.employeeName}`} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         <Input
           label="Check-in"
@@ -166,32 +206,32 @@ function CorrectModal({ record, onClose }: { record: AttendanceRecord; onClose: 
           value={status}
           onChange={(e) => setStatus(e.target.value as AttendanceStatus)}
         >
-          <option value="Present">Present</option>
-          <option value="Late">Late</option>
-          <option value="Absent">Absent</option>
-          <option value="OnLeave">On Leave</option>
+          <option value="Present">{t('Present')}</option>
+          <option value="Late">{t('Late')}</option>
+          <option value="Absent">{t('Absent')}</option>
+          <option value="OnLeave">{t('On Leave')}</option>
         </Select>
         <Input
           label="Reason (saved to audit log)"
           required
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Forgot to check out"
+          placeholder={t('Forgot to check out')}
         />
         {error && (
           <p
             role="alert"
             className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
           >
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="flex gap-2">
           <Button type="button" variant="ghost" className="flex-1" onClick={onClose}>
-            Cancel
+            {t('Cancel')}{' '}
           </Button>
           <Button type="submit" className="flex-1" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : 'Save correction'}
+            {t(mutation.isPending ? 'Saving…' : 'Save correction')}
           </Button>
         </div>
       </form>

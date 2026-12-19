@@ -1,7 +1,8 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 import { useState } from 'react';
 import { monthRange, addDays } from '@/lib/time';
-import { todayMonth } from '../../lib/format';
+import { formatDate, digits, todayMonth } from '../../lib/format';
 import { Input } from './index';
 export function Calendar({
   summary,
@@ -12,6 +13,7 @@ export function Calendar({
   onSelect: (day: string) => void;
   month?: string;
 }) {
+  const { t, my } = usePrefs();
   const [view, setView] = useState(todayMonth());
   const { from, to } = monthRange(month || view);
   const [selected, select] = useState('');
@@ -19,7 +21,7 @@ export function Calendar({
   for (let d = from; d < to; d = addDays(d, 1)) days.push(d);
   return (
     <details className="mb-3 rounded-xl border border-slate-200 p-3 text-sm">
-      <summary className="cursor-pointer py-2 font-semibold">Calendar</summary>
+      <summary className="cursor-pointer py-2 font-semibold">{t('Calendar')}</summary>
       {!month && (
         <Input
           type="month"
@@ -30,7 +32,7 @@ export function Calendar({
       )}
       <div className="mt-3 grid grid-cols-7 gap-0.5 text-center">
         {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-          <span key={d}>{d}</span>
+          <span key={d}>{t(d)}</span>
         ))}
         {days.map((day, i) => {
           const info = summary(day);
@@ -50,7 +52,7 @@ export function Calendar({
                 (day === selected ? 'bg-primary text-white' : info ? 'bg-slate-100 font-bold' : '')
               }
             >
-              {day.slice(8)}
+              {my ? digits(day.slice(8)) : day.slice(8)}
               {info && <span className="mx-auto block h-1 w-1 rounded-full bg-emerald-500" />}
             </button>
           );
@@ -58,7 +60,7 @@ export function Calendar({
       </div>
       {selected && (
         <p role="status">
-          {selected} · {summary(selected) || 'No records'}
+          {formatDate(selected, my)} · {summary(selected) || 'No records'}
         </p>
       )}
     </details>

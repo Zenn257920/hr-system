@@ -1,8 +1,15 @@
 'use client';
 
 import { usePrefs } from '../Preferences';
-import { useState, useId, useEffect, useRef } from 'react';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import {
+  useState,
+  useId,
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { initials } from '../../lib/format';
 import type { AttendanceStatus, LeaveStatus } from '../../types';
 
@@ -44,6 +51,21 @@ export function Input({ label, id, className = '', ...props }: InputProps) {
           id={inputId}
           className={`mt-1 min-h-11 w-full rounded-[9px] border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 ${className}`}
           {...props}
+          onInvalid={(e) => {
+            const field = e.currentTarget;
+            if (document.documentElement.lang === 'my')
+              field.setCustomValidity(
+                t(
+                  field.validity.valueMissing ? 'Please complete this field.' : 'Check this value.',
+                ),
+              );
+            props.onInvalid?.(e);
+          }}
+          onInput={(e) => {
+            e.currentTarget.setCustomValidity('');
+            props.onInput?.(e);
+          }}
+          placeholder={props.placeholder ? t(props.placeholder) : undefined}
           type={show ? 'text' : props.type}
           style={props.type === 'password' ? { paddingRight: 68 } : props.style}
         />
@@ -55,7 +77,7 @@ export function Input({ label, id, className = '', ...props }: InputProps) {
           aria-pressed={show}
           onClick={() => toggle(!show)}
         >
-          {show ? 'Hide' : 'Show'}
+          {t(show ? 'Hide' : 'Show')}
         </button>
       )}
     </div>
@@ -83,9 +105,7 @@ export function Select({
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section
-      className={`rounded-[14px] bg-white p-4 ring-1 ring-slate-200 sm:p-5 ${className}`}
-    >
+    <section className={`rounded-[14px] bg-white p-4 ring-1 ring-slate-200 sm:p-5 ${className}`}>
       {children}
     </section>
   );
@@ -129,15 +149,44 @@ export function Avatar({ name }: { name: string }) {
 }
 
 export function Spinner() {
+  const { t } = usePrefs();
   return (
-    <div className="flex items-center justify-center py-16" role="status" aria-label="Loading">
+    <div
+      className="flex items-center justify-center py-16 rounded-xl bg-slate-100 animate-pulse"
+      role="status"
+      aria-label={t('Loading')}
+    >
       <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-primary" />
     </div>
   );
 }
 
 export function EmptyState({ message }: { message: string }) {
-  return <p className="py-10 text-center text-sm text-slate-500">{message}</p>;
+  const { t } = usePrefs();
+  const hint =
+    message === t('No projects yet.')
+      ? t('Create a project to start assigning tasks.')
+      : message === t('No matching records.')
+        ? t('Try another search or clear the filters.')
+        : '';
+  return (
+    <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-slate-600">
+      <svg
+        aria-hidden
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        <rect x="4" y="4" width="16" height="17" rx="3" />
+        <path d="M8 2v5m8-5v5M4 10h16M9 15h6" />
+      </svg>
+      <p className="font-medium">{t(message)}</p>
+      {hint && <p className="text-xs">{hint}</p>}
+    </div>
+  );
 }
 
 export function Modal({
@@ -149,35 +198,42 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const ref=useRef<HTMLDivElement>(null);
+  const { t } = usePrefs();
+  const ref = useRef<HTMLDivElement>(null);
   // Keep latest onClose in a ref and run the focus effect ONCE on mount.
   // Callers pass inline onClose arrows, so depending on onClose re-ran this
   // effect on every parent re-render (the QR screen re-renders every second),
   // stealing focus back from inputs and closing the mobile keyboard.
-  const onCloseRef=useRef(onClose);
-  onCloseRef.current=onClose;
-  useEffect(()=>{
-    const prev=document.activeElement as HTMLElement;
-    const firstField=ref.current?.querySelector<HTMLElement>('input,select,textarea');
-    (firstField??ref.current?.querySelector<HTMLElement>('button'))?.focus();
-    const h=(e:KeyboardEvent)=>{if(e.key==='Escape')onCloseRef.current()};
-    addEventListener('keydown',h);
-    return()=>{removeEventListener('keydown',h);prev?.focus()};
-  },[]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement;
+    const firstField = ref.current?.querySelector<HTMLElement>('input,select,textarea');
+    (firstField ?? ref.current?.querySelector<HTMLElement>('button'))?.focus();
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    addEventListener('keydown', h);
+    return () => {
+      removeEventListener('keydown', h);
+      prev?.focus();
+    };
+  }, []);
   return (
-    <div ref={ref}
+    <div
+      ref={ref}
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
+      <div className="text-slate-900 max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-slate-900">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
           >
             <svg
@@ -210,6 +266,7 @@ export function Drawer({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = usePrefs();
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -229,8 +286,9 @@ export function Drawer({
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button
         type="button"
-        aria-label="Close"
+        aria-label={t('Close')}
         onClick={onClose}
+        tabIndex={-1}
         className="absolute inset-0 cursor-pointer bg-slate-900/50"
       />
       <div
@@ -238,14 +296,22 @@ export function Drawer({
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b border-slate-100 p-5">
-          <h2 className="min-w-0 truncate text-lg font-bold text-slate-900">{title}</h2>
+          <h2 className="min-w-0 text-lg font-bold text-slate-900">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
@@ -270,7 +336,7 @@ export function PageHeader({
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{t(title)}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm text-slate-500">{t(subtitle)}</p>}
       </div>
       {action}
     </header>

@@ -1,5 +1,7 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 
+import { useSearchParams } from 'next/navigation';
 import { Profile } from './Profile';
 import { Import } from './Import';
 import { Pagination } from '../../components/ui/Table';
@@ -23,7 +25,8 @@ import type { Employee, Role } from '../../types';
 import { employeesApi, type EmployeeForm } from './api';
 
 export function EmployeesPage() {
-  const params = new URLSearchParams(typeof window === 'undefined' ? '' : location.search);
+  const { t } = usePrefs();
+  const params = useSearchParams();
   const [active, filter] = useState(params.has('active') ? 'Active' : 'All');
   const [profile, showProfile] = useState<Employee | null>(null);
   const [page, setPage] = useState(0);
@@ -46,27 +49,29 @@ export function EmployeesPage() {
   return (
     <>
       <PageHeader
-        title="Employees"
-        subtitle="HR creates accounts — no public sign-up."
-        action={<Button onClick={() => setEditing('new')}>Add employee</Button>}
+        title={t('Employees')}
+        subtitle={t('HR creates accounts — no public sign-up.')}
+        action={<Button onClick={() => setEditing('new')}>{t('Add employee')}</Button>}
       />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Input
           label="Search"
           type="search"
-          placeholder="Name or email"
+          placeholder={t('Name or email')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <Select label="Status" value={active} onChange={(e) => filter(e.target.value)}>
           {['All', 'Active', 'Inactive'].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {t(v)}
+            </option>
           ))}
         </Select>
         <Select label="Sort" value={sort} onChange={(e) => sortBy(e.target.value as typeof sort)}>
-          <option value="fullName">Name</option>
-          <option value="email">Email</option>
-          <option value="position">Position</option>
+          <option value="fullName">{t('Name')}</option>
+          <option value="email">{t('Email')}</option>
+          <option value="position">{t('Position')}</option>
         </Select>
         <Button
           variant="ghost"
@@ -97,18 +102,26 @@ export function EmployeesPage() {
             ])
           }
         >
-          CSV
+          {t('CSV')}{' '}
         </Button>
         <Import />
       </div>
       <Pagination page={current} set={setPage} count={Math.ceil(rows.length / 20)} />
       <Card>
         {error ? (
-          <p role="alert">{apiErrorMessage(error)}</p>
+          <p role="alert">{t(apiErrorMessage(error))}</p>
         ) : isLoading || !data ? (
           <Spinner />
         ) : rows.length === 0 ? (
-          <EmptyState message="No employees match your search." />
+          <EmptyState
+            message={t(
+              search.trim()
+                ? 'No employees match your search.'
+                : active === 'All'
+                  ? 'No employees yet.'
+                  : 'No employees match these filters.',
+            )}
+          />
         ) : (
           <ul className="divide-y divide-slate-100">
             {rows.slice(current * 20, current * 20 + 20).map((employee) => (
@@ -129,13 +142,13 @@ export function EmployeesPage() {
                     </button>
                     {!employee.isActive && (
                       <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">
-                        Inactive
+                        {t('Inactive')}{' '}
                       </span>
                     )}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {employee.position || employee.role} ·{' '}
-                    {employee.departmentName ?? 'No department'} · {employee.email} ·{' '}
+                    {employee.position || t(employee.role)} ·{' '}
+                    {employee.departmentName ?? t('No department')} · {employee.email} ·{' '}
                     {employee.shiftName}
                   </p>
                 </div>
@@ -146,7 +159,7 @@ export function EmployeesPage() {
                     setEditing(employee);
                   }}
                 >
-                  Edit
+                  {t('Edit')}{' '}
                 </Button>
               </li>
             ))}
@@ -174,6 +187,7 @@ export function EmployeesPage() {
 }
 
 function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {
+  const { t } = usePrefs();
   const queryClient = useQueryClient();
   const departments = useQuery({ queryKey: ['departments'], queryFn: employeesApi.departments });
   const shifts = useQuery({ queryKey: ['shifts'], queryFn: employeesApi.shifts });
@@ -217,9 +231,11 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
   }
 
   return (
-    <Modal title={employee ? 'Edit employee' : 'Add employee'} onClose={onClose}>
+    <Modal title={t(employee ? 'Edit employee' : 'Add employee')} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Account</h3>
+        <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          {t('Account')}
+        </h3>
         <Input
           label="Full name"
           required
@@ -242,10 +258,12 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             minLength={8}
             value={form.tempPassword}
             onChange={(e) => set({ tempPassword: e.target.value })}
-            placeholder="Employee changes it after first login"
+            placeholder={t('Employee changes it after first login')}
           />
         )}
-        <h3 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">Work</h3>
+        <h3 className="pt-2 text-xs font-bold uppercase tracking-widest text-slate-500">
+          {t('Work')}
+        </h3>
         <div className="grid grid-cols-2 gap-3">
           <Input
             label="Joining date"
@@ -264,9 +282,9 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             value={form.role}
             onChange={(e) => set({ role: e.target.value as Role })}
           >
-            <option value="Employee">Employee</option>
-            <option value="Admin">Admin</option>
-            <option value="Display">Display (QR kiosk only)</option>
+            <option value="Employee">{t('Employee')}</option>
+            <option value="Admin">{t('Admin')}</option>
+            <option value="Display">{t('Display (QR kiosk only)')}</option>
           </Select>
           <Input
             label="Position"
@@ -278,7 +296,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             value={form.departmentId ?? ''}
             onChange={(e) => set({ departmentId: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">No department</option>
+            <option value="">{t('No department')}</option>
             {departments.data?.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -290,7 +308,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             value={form.shiftId ?? ''}
             onChange={(e) => set({ shiftId: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">No shift</option>
+            <option value="">{t('No shift')}</option>
             {shifts.data?.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.startTime}–{s.endTime})
@@ -306,7 +324,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
               checked={form.isActive}
               onChange={(e) => set({ isActive: e.target.checked })}
             />
-            Active account
+            {t('Active account')}{' '}
           </label>
         )}
         {error && (
@@ -314,7 +332,7 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
             role="alert"
             className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
           >
-            {error}
+            {t(error)}
           </p>
         )}
         <div className="flex gap-2">
@@ -324,17 +342,17 @@ function EmployeeModal({ employee, onClose }: { employee: Employee | null; onClo
               variant="danger"
               disabled={deactivate.isPending}
               onClick={() =>
-                confirm('Deactivate this account? History will be kept.') && deactivate.mutate()
+                confirm(t('Deactivate this account? History will be kept.')) && deactivate.mutate()
               }
             >
-              Deactivate
+              {t('Deactivate')}{' '}
             </Button>
           )}
           <Button type="button" variant="ghost" className="flex-1" onClick={onClose}>
-            Cancel
+            {t('Cancel')}{' '}
           </Button>
           <Button type="submit" className="flex-1" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : employee ? 'Save changes' : 'Create account'}
+            {t(save.isPending ? 'Saving…' : employee ? 'Save changes' : 'Create account')}
           </Button>
         </div>
       </form>

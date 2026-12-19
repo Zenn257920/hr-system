@@ -1,4 +1,5 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 
 import { Avatar, EmptyState, StatusPill } from '../../components/ui';
 import { formatTime } from '../../lib/format';
@@ -14,30 +15,53 @@ export function AttendanceTable({
   onCorrect?: (row: AttendanceRecord) => void;
   view?: 'list' | 'table' | 'cards';
 }) {
-  if (rows.length === 0) return <EmptyState message="No attendance records for this selection." />;
+  const { t, my } = usePrefs();
+  if (rows.length === 0)
+    return <EmptyState message={t('No attendance records for this selection.')} />;
   if (view === 'cards')
     return (
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((row) => (
-          <article key={`${row.employeeId}-${row.workDate}`} className="rounded-[14px] bg-slate-50 p-4 ring-1 ring-slate-200">
+          <article
+            key={`${row.employeeId}-${row.workDate}`}
+            className="rounded-[14px] bg-slate-50 p-4 ring-1 ring-slate-200"
+          >
             <div className="flex items-start gap-3">
               <Avatar name={row.employeeName} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-slate-900">{row.employeeName}</p>
-                <p className="text-xs text-slate-500">{row.departmentName ?? 'No department'}</p>
+                <p className="text-xs text-slate-500">{row.departmentName ?? t('No department')}</p>
               </div>
               <StatusPill status={row.status} />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-              <div><dt className="text-xs text-slate-500">In</dt><dd className="font-semibold tabular-nums">{formatTime(row.checkInUtc)}</dd></div>
-              <div><dt className="text-xs text-slate-500">Out</dt><dd className="font-semibold tabular-nums">{formatTime(row.checkOutUtc)}</dd></div>
-              <div><dt className="text-xs text-slate-500">Hours</dt><dd className="font-semibold tabular-nums">{row.workedHours ?? '—'}</dd></div>
+              <div>
+                <dt className="text-xs text-slate-500">{t('In')}</dt>
+                <dd className="font-semibold tabular-nums">{formatTime(row.checkInUtc, my)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">{t('Out')}</dt>
+                <dd className="font-semibold tabular-nums">{formatTime(row.checkOutUtc, my)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-500">{t('Hours')}</dt>
+                <dd className="font-semibold tabular-nums">{row.workedHours ?? '—'}</dd>
+              </div>
             </dl>
             {(row.missing || row.half) && (
-              <p className="mt-2 text-xs text-slate-500">{row.missing ? 'Missing check-out' : ''}{row.half ? ` ${row.half} leave` : ''}</p>
+              <p className="mt-2 text-xs text-slate-500">
+                {t(row.missing ? 'Missing check-out' : '')}
+                {row.half ? ` ${t(row.half)} ${t('Leave')}` : ''}
+              </p>
             )}
             {onCorrect && row.status !== 'Upcoming' && (
-              <button type="button" onClick={() => onCorrect(row)} className="mt-2 min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary hover:bg-blue-50">Correct</button>
+              <button
+                type="button"
+                onClick={() => onCorrect(row)}
+                className="mt-2 min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary hover:bg-blue-50"
+              >
+                {t('Correct')}
+              </button>
             )}
           </article>
         ))}
@@ -49,31 +73,49 @@ export function AttendanceTable({
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-              <th className="py-2 pr-3 font-semibold">Employee</th>
-              <th className="py-2 pr-3 font-semibold">Department</th>
-              <th className="py-2 pr-3 font-semibold">In</th>
-              <th className="py-2 pr-3 font-semibold">Out</th>
-              <th className="py-2 pr-3 font-semibold">Hours</th>
-              <th className="py-2 pr-3 font-semibold">Status</th>
-              {onCorrect && <th className="py-2 font-semibold" aria-label="Actions" />}
+              <th className="py-2 pr-3 font-semibold">{t('Employee')}</th>
+              <th className="py-2 pr-3 font-semibold">{t('Department')}</th>
+              <th className="py-2 pr-3 font-semibold">{t('In')}</th>
+              <th className="py-2 pr-3 font-semibold">{t('Out')}</th>
+              <th className="py-2 pr-3 font-semibold">{t('Hours')}</th>
+              <th className="py-2 pr-3 font-semibold">{t('Status')}</th>
+              {onCorrect && <th className="py-2 font-semibold" aria-label={t('Actions')} />}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
               <tr key={`${row.employeeId}-${row.workDate}`}>
                 <td className="py-2 pr-3">
-                  <span className="flex items-center gap-2"><Avatar name={row.employeeName} /><span className="font-semibold text-slate-900">{row.employeeName}</span></span>
-                  {(row.missing || row.half) && <span className="block text-xs text-slate-500">{row.missing ? 'Missing check-out' : ''}{row.half ? ` ${row.half} leave` : ''}</span>}
+                  <span className="flex items-center gap-2">
+                    <Avatar name={row.employeeName} />
+                    <span className="font-semibold text-slate-900">{row.employeeName}</span>
+                  </span>
+                  {(row.missing || row.half) && (
+                    <span className="block text-xs text-slate-500">
+                      {t(row.missing ? 'Missing check-out' : '')}
+                      {row.half ? ` ${t(row.half)} ${t('Leave')}` : ''}
+                    </span>
+                  )}
                 </td>
-                <td className="py-2 pr-3 text-slate-600">{row.departmentName ?? 'No department'}</td>
-                <td className="py-2 pr-3 tabular-nums">{formatTime(row.checkInUtc)}</td>
-                <td className="py-2 pr-3 tabular-nums">{formatTime(row.checkOutUtc)}</td>
+                <td className="py-2 pr-3 text-slate-600">
+                  {row.departmentName ?? t('No department')}
+                </td>
+                <td className="py-2 pr-3 tabular-nums">{formatTime(row.checkInUtc, my)}</td>
+                <td className="py-2 pr-3 tabular-nums">{formatTime(row.checkOutUtc, my)}</td>
                 <td className="py-2 pr-3 tabular-nums">{row.workedHours ?? '—'}</td>
-                <td className="py-2 pr-3"><StatusPill status={row.status} /></td>
+                <td className="py-2 pr-3">
+                  <StatusPill status={row.status} />
+                </td>
                 {onCorrect && (
                   <td className="py-2">
                     {row.status !== 'Upcoming' && (
-                      <button type="button" onClick={() => onCorrect(row)} className="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary hover:bg-blue-50">Correct</button>
+                      <button
+                        type="button"
+                        onClick={() => onCorrect(row)}
+                        className="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary hover:bg-blue-50"
+                      >
+                        {t('Correct')}
+                      </button>
                     )}
                   </td>
                 )}
@@ -94,10 +136,10 @@ export function AttendanceTable({
           <div className="min-w-32 flex-1">
             <p className="truncate font-semibold text-slate-900">{row.employeeName}</p>
             <p className="text-xs text-slate-500">
-              {row.missing ? 'Missing check-out · ' : ''}
-              {row.half && row.half + ' leave · '}
-              {row.departmentName ?? 'No department'} · In {formatTime(row.checkInUtc)} · Out{' '}
-              {formatTime(row.checkOutUtc)}
+              {row.missing ? t('Missing check-out') + ' · ' : ''}
+              {row.half && t(row.half) + ' ' + t('Leave') + ' · '}
+              {row.departmentName ?? t('No department')} · {t('In')}{' '}
+              {formatTime(row.checkInUtc, my)} · {t('Out')} {formatTime(row.checkOutUtc, my)}
               {row.workedHours != null && ` · ${row.workedHours}h`}
             </p>
           </div>
@@ -108,7 +150,7 @@ export function AttendanceTable({
               onClick={() => onCorrect(row)}
               className="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-semibold text-primary hover:bg-blue-50"
             >
-              Correct
+              {t('Correct')}{' '}
             </button>
           )}
         </li>
@@ -134,8 +176,9 @@ export function StatusFilterPills({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t } = usePrefs();
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
       {STATUS_FILTERS.map((status) => (
         <button
           key={status}
@@ -148,11 +191,13 @@ export function StatusFilterPills({
               : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
           }`}
         >
-          {status === 'OnLeave'
-            ? 'On Leave'
-            : status === 'NotCheckedIn'
-              ? 'Not Checked In'
-              : status}
+          {t(
+            status === 'OnLeave'
+              ? 'On Leave'
+              : status === 'NotCheckedIn'
+                ? 'Not Checked In'
+                : status,
+          )}
         </button>
       ))}
     </div>

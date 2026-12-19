@@ -29,13 +29,14 @@ function LeaveList({
   rows: LeaveRequest[];
   onReview?: (id: number, decision: 'approve' | 'reject') => void;
 }) {
+  const { t, my } = usePrefs();
   const client = useQueryClient();
   const [day, setDay] = useState('');
   const cancel = useMutation({
     mutationFn: (id: number) => apiClient.post('/api/leave/cancel?id=' + id),
     onSuccess: () => client.invalidateQueries(),
   });
-  if (rows.length === 0) return <EmptyState message="No leave requests here." />;
+  if (rows.length === 0) return <EmptyState message={t('No leave requests here.')} />;
   return (
     <>
       <Calendar
@@ -43,7 +44,7 @@ function LeaveList({
         summary={(day) =>
           rows
             .filter((r) => r.startDate <= day && r.endDate >= day)
-            .map((r) => r.employeeName + ' · ' + r.status)
+            .map((r) => r.employeeName + ' · ' + t(r.status))
             .join(', ')
         }
       />
@@ -53,7 +54,10 @@ function LeaveList({
         value={day}
         onChange={(e) => setDay(e.target.value)}
       />
-      {cancel.error && <p role="alert">{apiErrorMessage(cancel.error)}</p>}
+      {cancel.error && <p role="alert">{t(apiErrorMessage(cancel.error))}</p>}
+      {day && !rows.some((r) => r.startDate <= day && r.endDate >= day) && (
+        <EmptyState message="No requests match this date." />
+      )}
       <ul className="divide-y divide-slate-100">
         {rows
           .filter((r) => !day || (r.startDate <= day && r.endDate >= day))
@@ -62,11 +66,15 @@ function LeaveList({
               <Avatar name={leave.employeeName} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-slate-900">
-                  {leave.employeeName} · {leave.type} leave {leave.half} · {leave.units ?? '—'} days{' '}
+                  {leave.employeeName} ·{' '}
+                  {['Annual', 'Sick', 'Casual', 'Unpaid'].includes(leave.type)
+                    ? t(leave.type)
+                    : leave.type}{' '}
+                  {leave.half && t(leave.half)} · {leave.units ?? '—'} {t('days')}{' '}
                   {leave.decision && ' · ' + leave.decision}
                 </p>
                 <p className="text-xs text-slate-500">
-                  {formatDate(leave.startDate)} – {formatDate(leave.endDate)}
+                  {formatDate(leave.startDate, my)} – {formatDate(leave.endDate, my)}
                   {leave.reason && ` · ${leave.reason}`}
                 </p>
               </div>
@@ -75,16 +83,16 @@ function LeaveList({
                 <Button
                   disabled={cancel.isPending}
                   variant="ghost"
-                  onClick={() => confirm('Cancel leave?') && cancel.mutate(leave.id)}
+                  onClick={() => confirm(t('Cancel leave?')) && cancel.mutate(leave.id)}
                 >
-                  Cancel
+                  {t('Cancel')}{' '}
                 </Button>
               )}
               {onReview && leave.status === 'Pending' && (
                 <div className="flex gap-2">
-                  <Button onClick={() => onReview(leave.id, 'approve')}>Approve</Button>
+                  <Button onClick={() => onReview(leave.id, 'approve')}>{t('Approve')}</Button>
                   <Button variant="ghost" onClick={() => onReview(leave.id, 'reject')}>
-                    Reject
+                    {t('Reject')}{' '}
                   </Button>
                 </div>
               )}
@@ -109,9 +117,14 @@ function LeaveTabs({
 }) {
   const { t } = usePrefs();
   return (
-    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label="Leave status">
+    <div
+      className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200"
+      role="tablist"
+      aria-label={t('Leave status')}
+    >
       {LEAVE_TABS.map((option) => {
-        const count = option === 'All' ? rows.length : rows.filter((r) => r.status === option).length;
+        const count =
+          option === 'All' ? rows.length : rows.filter((r) => r.status === option).length;
         return (
           <button
             key={option}
@@ -126,7 +139,9 @@ function LeaveTabs({
             }`}
           >
             {t(option)}
-            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums text-slate-600">{count}</span>
+            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs tabular-nums text-slate-600">
+              {count}
+            </span>
           </button>
         );
       })}
@@ -135,6 +150,7 @@ function LeaveTabs({
 }
 
 export function AdminLeavePage() {
+  const { t } = usePrefs();
   const [status, setStatus] = useState<LeaveTab>('Pending');
   const queryClient = useQueryClient();
   const {
@@ -147,8 +163,15 @@ export function AdminLeavePage() {
   });
   const visible = (data ?? []).filter((r) => status === 'All' || r.status === status);
   const review = useMutation({
-    mutationFn: ({ id, decision }: { id: number; decision: 'approve' | 'reject' }) =>
-      leaveApi.review(id, decision, prompt('Reason for decision') || ''),
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: number;
+      decision: 'approve' | 'reject';
+      reason: string;
+    }) => leaveApi.review(id, decision, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leave'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -158,20 +181,28 @@ export function AdminLeavePage() {
 
   return (
     <>
-      <PageHeader title="Leave requests" subtitle="Approve or reject employee leave." />
+      <PageHeader title={t('Leave requests')} subtitle={t('Approve or reject employee leave.')} />
       <LeaveTabs value={status} onChange={setStatus} rows={data ?? []} />
       <Card>
         {loadError ? (
-          <p role="alert">{apiErrorMessage(loadError)}</p>
+          <p role="alert">{t(apiErrorMessage(loadError))}</p>
         ) : isLoading || !data ? (
           <Spinner />
         ) : (
           <>
-            {review.error && <p role="alert">{apiErrorMessage(review.error)}</p>}
-            <LeaveList
-              rows={visible}
-              onReview={(id, decision) => !review.isPending && review.mutate({ id, decision })}
-            />
+            {review.error && <p role="alert">{t(apiErrorMessage(review.error))}</p>}
+            {!visible.length && status === 'Pending' ? (
+              <EmptyState message={t("You're all caught up. No pending leave requests.")} />
+            ) : (
+              <LeaveList
+                rows={visible}
+                onReview={(id, decision) => {
+                  if (review.isPending) return;
+                  const reason = prompt(t('Reason for decision'));
+                  if (reason !== null) review.mutate({ id, decision, reason });
+                }}
+              />
+            )}
           </>
         )}
       </Card>
@@ -224,27 +255,37 @@ export function MyLeavePage() {
 
   return (
     <>
-      <PageHeader title="Leave" subtitle="Request leave and track its status." />
+      <PageHeader title={t('Leave')} subtitle={t('Request leave and track its status.')} />
       <Notifications rows={data} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Object.entries(policy.data?.allowances ?? {}).map(([k, cap]) => {
-          const unknown = !data || data.some((r) => r.status === 'Approved' && r.type === k && r.units == null);
+          const unknown =
+            !data || data.some((r) => r.status === 'Approved' && r.type === k && r.units == null);
           const used =
             data
               ?.filter((r) => r.status === 'Approved' && r.type === k)
               .reduce((sum, r) => sum + (r.units || 0), 0) ?? 0;
           return (
             <Card key={k} className="!p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{k}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                {['Annual', 'Sick', 'Casual', 'Unpaid'].includes(k) ? t(k) : k}
+              </p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
                 {unknown ? '—' : cap === null ? used : cap - used}
               </p>
               <p className="text-xs text-slate-500">
-                {unknown ? 'Balance unavailable' : cap === null ? t('Used') : `${t('Remaining')} · ${used} ${t('Used')}`}
+                {unknown
+                  ? t('Balance unavailable')
+                  : cap === null
+                    ? t('Used')
+                    : `${t('Remaining')} · ${used} ${t('Used')}`}
               </p>
               {cap !== null && cap > 0 && !unknown && (
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, (used / cap) * 100)}%` }}
+                  />
                 </div>
               )}
             </Card>
@@ -253,7 +294,7 @@ export function MyLeavePage() {
       </div>
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-2">
-          <h2 className="mb-4 font-bold text-slate-900">New request</h2>
+          <h2 className="mb-4 font-bold text-slate-900">{t('New request')}</h2>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Input
@@ -278,7 +319,11 @@ export function MyLeavePage() {
             >
               {Object.keys(policy.data?.allowances ?? {}).map((k) => (
                 <option key={k} value={k}>
-                  {k === 'Sick' ? 'Medical (Sick)' : k}
+                  {k === 'Sick'
+                    ? t('Medical (Sick)')
+                    : ['Annual', 'Casual', 'Unpaid'].includes(k)
+                      ? t(k)
+                      : k}
                 </option>
               ))}
             </Select>
@@ -287,31 +332,31 @@ export function MyLeavePage() {
               value={form.half}
               onChange={(e) => setForm({ ...form, half: e.target.value })}
             >
-              <option value="">Full days</option>
-              <option value="AM">First half</option>
-              <option value="PM">Second half</option>
+              <option value="">{t('Full days')}</option>
+              <option value="AM">{t('First half')}</option>
+              <option value="PM">{t('Second half')}</option>
             </Select>
             <Input
               label="Reason"
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              placeholder="Optional"
+              placeholder={t('Optional')}
             />
             {error && (
               <p
                 role="alert"
                 className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
               >
-                {error}
+                {t(error)}
               </p>
             )}
             {done && (
               <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
-                Request sent. HR will review it.
+                {t('Request sent. HR will review it.')}{' '}
               </p>
             )}
             <Button type="submit" className="w-full" disabled={create.isPending}>
-              {create.isPending ? 'Sending…' : 'Send request'}
+              {t(create.isPending ? 'Sending…' : 'Send request')}
             </Button>
           </form>
         </Card>
@@ -319,7 +364,7 @@ export function MyLeavePage() {
           <h2 className="mb-2 font-bold text-slate-900">{t('My requests')}</h2>
           <LeaveTabs value={tab} onChange={setTab} rows={data ?? []} />
           {loadError ? (
-            <p role="alert">{apiErrorMessage(loadError)}</p>
+            <p role="alert">{t(apiErrorMessage(loadError))}</p>
           ) : isLoading || !data ? (
             <Spinner />
           ) : (

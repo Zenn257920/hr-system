@@ -1,11 +1,12 @@
 'use client';
+import { usePrefs } from '@/ui/components/Preferences';
 
 import { lazy, Suspense, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Spinner, StatusPill } from '../../components/ui';
 import { IconQr } from '../../components/ui/icons';
 import { apiClient, apiErrorMessage } from '../../lib/apiClient';
-import { formatTime } from '../../lib/format';
+import { formatDate, formatTime } from '../../lib/format';
 import { attendanceApi } from '../attendance/api';
 import { useAuth } from '../auth/AuthContext';
 
@@ -15,6 +16,7 @@ const ScannerModal = lazy(() =>
 );
 
 export function HomePage() {
+  const { t, my } = usePrefs();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -74,7 +76,7 @@ export function HomePage() {
     <>
       <header className="mb-5">
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-          Hello, {user?.fullName.split(' ')[0]}
+          {t('Hello')}, {user?.fullName}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
           {user?.position} · {user?.departmentName ?? ''}
@@ -83,29 +85,34 @@ export function HomePage() {
 
       <Card className="mx-auto max-w-md text-center">
         <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Current shift · {today?.workDate}
+          {t('Current shift')} · {today?.workDate && formatDate(today.workDate, my)}
         </p>
         {today ? (
           <div className="mt-3 space-y-2">
             <StatusPill status={today.status} />
             <p className="text-slate-600">
-              In <strong className="text-slate-900">{formatTime(today.checkInUtc)}</strong>
-              {' · '}Out <strong className="text-slate-900">{formatTime(today.checkOutUtc)}</strong>
+              {t('In')}{' '}
+              <strong className="text-slate-900">{formatTime(today.checkInUtc, my)}</strong>
+              {' · '}
+              {t('Out')}{' '}
+              <strong className="text-slate-900">{formatTime(today.checkOutUtc, my)}</strong>
             </p>
           </div>
         ) : (
           <p className="mt-3 text-slate-600">
-            {mine.isLoading
-              ? 'Loading current shift…'
-              : mine.error
-                ? 'Could not load attendance.'
-                : 'No scheduled shift today.'}
+            {t(
+              mine.isLoading
+                ? 'Loading current shift…'
+                : mine.error
+                  ? 'Could not load attendance.'
+                  : 'No scheduled shift today.',
+            )}
           </p>
         )}
 
         {message && (
           <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
-            {message}
+            {t(message)}
           </p>
         )}
         {error && (
@@ -113,11 +120,11 @@ export function HomePage() {
             role="alert"
             className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
           >
-            {error}
+            {t(error)}
           </p>
         )}
 
-        {rules.error && <p role="alert">Unable to load office settings.</p>}
+        {rules.error && <p role="alert">{t('Unable to load office settings.')}</p>}
         {nextAction ? (
           <Button
             variant="accent"
@@ -125,12 +132,12 @@ export function HomePage() {
             disabled={!rules.data || !today || today.status === 'OnLeave' || scan.isPending}
             onClick={begin}
           >
-            <IconQr size={22} /> {rules.data?.gps ? 'Share location & scan' : 'Scan QR'} to{' '}
-            {nextAction}
+            <IconQr size={22} /> {t(rules.data?.gps ? 'Share location & scan' : 'Scan QR')} ·
+            {t(nextAction)}
           </Button>
         ) : (
           <p className="mt-6 rounded-xl bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-600">
-            Done for today. See you tomorrow!
+            {t('Done for today. See you tomorrow!')}{' '}
           </p>
         )}
       </Card>
