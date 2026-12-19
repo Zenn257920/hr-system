@@ -13,6 +13,7 @@ export interface CurrentUser {
   role: Role;
   position: string;
   departmentName: string | null;
+  joined?: string | null;
 }
 
 export interface LoginResponse {

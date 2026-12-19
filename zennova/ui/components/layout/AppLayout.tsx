@@ -2,9 +2,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Switches, usePrefs } from '../Preferences';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '../../features/auth/AuthContext';
-import { ChangePasswordModal } from '../../features/auth/ChangePasswordModal';
 import { Avatar } from '../ui';
 import { BrandLogo } from '../ui/BrandLogo';
 import {
@@ -16,7 +15,6 @@ import {
   IconFolder,
   IconHome,
   IconLock,
-  IconLogout,
   IconQr,
   IconUsers,
 } from '../ui/icons';
@@ -61,61 +59,40 @@ const EMPLOYEE_NAV: NavItem[] = [
 ];
 export function AppLayout({ children }: { children: ReactNode }) {
   const { t, my } = usePrefs();
-  const { user, logout } = useAuth();
-  const router = useRouter();
+  const { user } = useAuth();
   const pathname = usePathname();
-  const [changingPassword, setChangingPassword] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => {
     setMoreOpen(false);
-    setProfileOpen(false);
   }, [pathname]);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMoreOpen(false);
-        setProfileOpen(false);
       }
     };
     addEventListener('keydown', h);
     return () => removeEventListener('keydown', h);
   }, []);
   useEffect(() => {
-    if (!moreOpen && !profileOpen) return;
+    if (!moreOpen) return;
     const trigger = document.activeElement as HTMLElement;
-    const panel = document.querySelector<HTMLElement>(moreOpen ? '[data-sheet]' : '[data-profile]');
+    const panel = document.querySelector<HTMLElement>('[data-sheet]');
     panel?.querySelector<HTMLElement>('a,button')?.focus();
-    const close = (event: PointerEvent) => {
-      if (
-        profileOpen &&
-        !panel?.contains(event.target as Node) &&
-        !(event.target as Element).closest('aside button[aria-expanded]')
-      )
-        setProfileOpen(false);
-    };
-    document.addEventListener('pointerdown', close);
     return () => {
-      document.removeEventListener('pointerdown', close);
       trigger?.focus();
     };
-  }, [moreOpen, profileOpen]);
+  }, [moreOpen]);
   if (!user) return null;
   const admin = user.role === 'Admin';
-  async function signOut() {
-    if (document.querySelector('[data-unsaved=true]') && !confirm(t('Discard unsaved changes?')))
-      return;
-    await logout();
-    router.replace('/login');
-  }
   const isActive = (to: string) =>
     to === '/admin' || to === '/home' ? pathname === to : pathname.startsWith(to);
   const linkClass = (active: boolean) =>
     `flex min-h-11 items-center gap-3 rounded-[9px] px-3 py-2 text-sm font-medium ${collapsed ? 'justify-center px-0' : ''} ${active ? 'bg-primary text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`;
   const crumb =
     (admin ? GROUPS.flatMap((g) => g.items) : EMPLOYEE_NAV).find((item) => item.to === pathname)
-      ?.label ?? 'Home';
+      ?.label ?? (pathname === '/profile' ? 'Profile' : 'Home');
   const mobile: NavItem[] = admin
     ? [
         { to: '/admin', label: 'Home', icon: <IconHome /> },
@@ -202,43 +179,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
             </div>
           )}
         </nav>
-        <div className="relative border-t border-white/10 pt-3">
-          {profileOpen && (
-            <div
-              className="fixed bottom-20 left-2 z-50 mb-2 w-48 rounded-[14px] bg-white p-2 text-slate-800 shadow-xl ring-1 ring-slate-200"
-              role="group"
-              data-profile
-            >
-              <div className="px-3 py-2">
-                <Switches />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen(false);
-                  setChangingPassword(true);
-                }}
-                className="flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"
-              >
-                <IconLock />
-                {t('Change password')}
-              </button>
-              <button
-                type="button"
-                onClick={signOut}
-                className="flex min-h-11 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"
-              >
-                <IconLogout />
-                {t('Sign out')}
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            aria-label={collapsed ? user.fullName : undefined}
-            aria-expanded={profileOpen}
-            onClick={() => setProfileOpen(!profileOpen)}
-            className={`flex min-h-11 w-full items-center gap-3 rounded-[9px] px-2 hover:bg-white/10 ${collapsed ? 'justify-center px-0' : ''}`}
+        <div className="border-t border-white/10 pt-3">
+          <Link
+            href="/profile"
+            aria-label={t('Profile')}
+            title={collapsed ? t('Profile') : undefined}
+            aria-current={pathname === '/profile' ? 'page' : undefined}
+            className={`flex min-h-11 w-full items-center gap-3 rounded-[9px] px-2 hover:bg-white/10 ${pathname === '/profile' ? 'bg-white/10' : ''} ${collapsed ? 'justify-center px-0' : ''}`}
           >
             <Avatar name={user.fullName} />
             {!collapsed && (
@@ -247,7 +194,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
                 <span className="block truncate text-xs text-slate-400">{user.email}</span>
               </span>
             )}
-          </button>
+          </Link>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -281,7 +228,17 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             <Switches />
-            <Avatar name={user.fullName} />
+            <Link
+              href="/profile"
+              aria-label={`${t('Profile')}: ${user.fullName}`}
+              aria-current={pathname === '/profile' ? 'page' : undefined}
+              className="flex min-h-11 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-0.5 hover:bg-slate-100 sm:pr-3"
+            >
+              <Avatar name={user.fullName} />
+              <span className="hidden max-w-36 truncate text-sm font-semibold text-slate-800 sm:block">
+                {user.fullName}
+              </span>
+            </Link>
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-5 sm:px-6 md:pb-10 md:pt-6">
@@ -348,6 +305,21 @@ export function AppLayout({ children }: { children: ReactNode }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
+            <Link
+              href="/profile"
+              onClick={() => setMoreOpen(false)}
+              className="mb-1 flex min-h-12 items-center gap-3 rounded-[9px] px-3 hover:bg-slate-50"
+            >
+              <Avatar name={user.fullName} />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900">
+                  {user.fullName}
+                </span>
+                <span className="block truncate text-xs text-slate-500">
+                  {t('Profile')} · {user.email}
+                </span>
+              </span>
+            </Link>
             {moreItems.map((item) => (
               <Link
                 key={item.to}
@@ -362,29 +334,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="px-3 py-2">
               <Switches />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                setChangingPassword(true);
-              }}
-              className="flex min-h-12 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"
-            >
-              <IconLock />
-              {t('Change password')}
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="flex min-h-12 w-full items-center gap-3 rounded-[9px] px-3 text-sm hover:bg-slate-50"
-            >
-              <IconLogout />
-              {t('Sign out')}
-            </button>
           </div>
         </div>
       )}
-      {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
     </div>
   );
 }

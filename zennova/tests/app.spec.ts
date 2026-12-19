@@ -107,7 +107,7 @@ test('session restore, fallback, logout and revocation', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Attendance', exact: true })).toBeVisible();
   await expect.poll(() => attempts).toBe(2);
   expect(count).toBe(2);
-  await page.locator('aside button[aria-expanded]').click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   expect(
@@ -192,7 +192,7 @@ test('requests queue behind one refresh and logout cannot resurrect a session', 
   release();
   await expect.poll(() => api).toBe(2);
   expect(refreshes).toBe(1);
-  await page.locator('aside button[aria-expanded]').click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   await page.clock.fastForward(1900000);
@@ -281,7 +281,7 @@ test('corrections, settings, mobile screens and logout during refresh', async ({
   await page.clock.setSystemTime(decodeJwt(token).exp! * 1000 - 1000);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await pending;
-  await page.locator('aside button[aria-expanded]').click();
+  await page.getByRole('link', { name: 'Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
   const done = page.waitForResponse('**/api/auth/refresh');

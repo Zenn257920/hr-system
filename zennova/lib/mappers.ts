@@ -25,6 +25,7 @@ export function toCurrentUser(e: Row) {
     role: enumName(ROLES, e.Role as number),
     position: e.Position as string,
     departmentName: (e.DepartmentName as string | null) ?? null,
+    joined: e.Joined ? dateOnly(e.Joined) : ((e.joined as string | undefined) ?? null),
   };
 }
 
