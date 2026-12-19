@@ -45,3 +45,12 @@ export const IconFolder = ({ size = 20 }: IconProps) => (
 export const IconCheckSquare = ({ size = 20 }: IconProps) => (
   <svg {...base(size)}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m8 12 3 3 6-6" /></svg>
 )
+export const IconSun = ({ size = 20 }: IconProps) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+)
+export const IconMoon = ({ size = 20 }: IconProps) => (
+  <svg {...base(size)}><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" /></svg>
+)
+export const IconGlobe = ({ size = 20 }: IconProps) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" /></svg>
+)

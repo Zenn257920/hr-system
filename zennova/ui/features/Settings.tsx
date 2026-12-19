@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient, apiErrorMessage } from '../lib/apiClient';
 import type { Policy } from '@/lib/schedule';
@@ -9,6 +9,8 @@ import { employeesApi } from './employees/api';
 type History = Record<string, unknown>[];
 export function Settings() {
   const cache = useQueryClient();
+  const officesRef = useRef<HTMLTextAreaElement>(null);
+  const [loc, setLoc] = useState('');
   const [id, choose] = useState(0);
   const shifts = useQuery({ queryKey: ['shifts'], queryFn: employeesApi.shifts });
   const shift = shifts.data?.find((s) => s.id === id);
@@ -81,10 +83,16 @@ export function Settings() {
       </div>
     </fieldset>
   );
-  const area = (key: string, label: string, rows: unknown[][]) => (
+  const area = (
+    key: string,
+    label: string,
+    rows: unknown[][],
+    ref?: React.RefObject<HTMLTextAreaElement | null>,
+  ) => (
     <label className="block">
       {label}
       <textarea
+        ref={ref}
         className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3"
         rows={4}
         name={key}
@@ -92,6 +100,31 @@ export function Settings() {
       />
     </label>
   );
+  // At the office, fill the coordinates from this device instead of typing
+  // latitude/longitude by hand (a swapped pair would reject every scan).
+  function fillLocation() {
+    if (!navigator.geolocation)
+      return setLoc('Location is not available on this device. Type the coordinates instead.');
+    setLoc('Getting location…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const line = `Office | ${pos.coords.latitude.toFixed(6)} | ${pos.coords.longitude.toFixed(6)} | 200`;
+        const box = officesRef.current;
+        if (box) {
+          const current = box.value.trim();
+          box.value = current && !current.includes(line) ? `${current}\n${line}` : line;
+        }
+        setLoc(
+          `Location filled (±${Math.round(pos.coords.accuracy)}m). Check the 200m radius, tick Require office location, then Save.`,
+        );
+      },
+      () =>
+        setLoc(
+          'Location unavailable. Allow location permission, stand at the office, and try again.',
+        ),
+      { timeout: 10000, enableHighAccuracy: true },
+    );
+  }
   const button = (
     <>
       <Button disabled={save.isPending}>Save changes</Button>
@@ -135,7 +168,22 @@ export function Settings() {
               'offices',
               'Office | latitude | longitude | radius in metres',
               p.offices.map((o) => [o.name, o.lat, o.lng, o.radius]),
+              officesRef,
             )}
+            <div>
+              <button
+                type="button"
+                onClick={fillLocation}
+                className="min-h-11 rounded-xl bg-white px-4 py-2.5 font-semibold ring-1 ring-slate-200 hover:ring-blue-300"
+              >
+                📍 Use my current location
+              </button>
+              {loc && (
+                <p role="status" className="mt-2 text-slate-500">
+                  {loc}
+                </p>
+              )}
+            </div>
             <label className="block">
               <input type="checkbox" name="gps" defaultChecked={p.gps} /> Require office location
             </label>

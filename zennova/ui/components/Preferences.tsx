@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useContext, createContext, type ReactNode } from 'react';
+import { IconGlobe, IconMoon, IconSun } from './ui/icons';
 const labels: Record<string, string> = {
   More: 'နောက်ထပ်', Workspace:'အလုပ်ခွင်', Management:'စီမံခန့်ခွဲမှု', Insights:'သုံးသပ်ချက်', System:'စနစ်',
   'QR Screen':'QR မျက်နှာပြင်', 'Leave Requests':'ခွင့်တောင်းခံမှုများ',  Dashboard: 'ခြုံငုံသုံးသပ်ချက်',
@@ -107,13 +108,29 @@ export function Preferences({ children }: { children: ReactNode }) {
 }
 export function Switches() {
   const { dark, my, change } = usePrefs();
+  const btn =
+    'flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 text-slate-600 shadow-sm transition hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 active:scale-95';
   return (
-    <div className="flex gap-3 text-sm font-semibold">
-      <button className="min-h-11" onClick={() => change('theme')}>
-        {dark ? 'Light' : 'Dark'}
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        className={btn}
+        onClick={() => change('theme')}
+        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-pressed={dark}
+        title={dark ? 'Light mode' : 'Dark mode'}
+      >
+        {dark ? <IconSun size={18} /> : <IconMoon size={18} />}
       </button>
-      <button className="min-h-11" onClick={() => change('lang')}>
-        {my ? 'English' : 'မြန်မာ'}
+      <button
+        type="button"
+        className={btn}
+        onClick={() => change('lang')}
+        aria-label={my ? 'Switch language to English' : 'မြန်မာဘာသာသို့ ပြောင်းရန်'}
+        title={my ? 'English' : 'မြန်မာ'}
+      >
+        <IconGlobe size={18} />
+        <span className="text-xs font-bold leading-none">{my ? 'EN' : 'မြ'}</span>
       </button>
     </div>
   );

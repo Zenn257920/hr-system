@@ -3,7 +3,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Input } from '../../components/ui';
-import { Switches } from '../../components/Preferences';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import { apiClient, apiErrorMessage } from '../../lib/apiClient';
 import { useAuth } from './AuthContext';
@@ -78,7 +77,6 @@ export function LoginPage() {
           <p className="mt-1 text-xs font-semibold tracking-wide text-primary">by Zennova</p>
         </div>
         <Card>
-          <Switches />
           <form onSubmit={onSubmit} className="space-y-4">
             {notice && <p role="status">{notice}</p>}
             {mode !== 'reset' && (
