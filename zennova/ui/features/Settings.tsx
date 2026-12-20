@@ -190,9 +190,26 @@ function Editor({ initial, history }: { initial: Policy; history: History }) {
         const row = [t('Office'), coords.latitude.toFixed(6), coords.longitude.toFixed(6), '200'];
         setForm((old) => {
           const q = old['QR and location'];
-          return q.offices.some((o) => same(o, row))
+          // GPS passes when ANY office is in range, so appending would leave
+          // an old/test location valid forever: replace the existing office.
+          // A single row is that office whatever its name; with several rows
+          // only the one named "Office" is replaced, others are kept.
+          const isOffice = (o: string[]) =>
+            ['office', 'ရုံးအမည်'].includes(o[0].trim().toLowerCase());
+          let offices: string[][];
+          if (q.offices.length <= 1) offices = [row];
+          else if (q.offices.some(isOffice)) {
+            let replaced = false;
+            offices = q.offices.flatMap((o) => {
+              if (!isOffice(o)) return [o];
+              if (replaced) return []; // collapse duplicates from earlier fills
+              replaced = true;
+              return [row];
+            });
+          } else offices = [...q.offices, row];
+          return same(offices, q.offices)
             ? old
-            : { ...old, 'QR and location': { ...q, offices: [...q.offices, row] } };
+            : { ...old, 'QR and location': { ...q, offices } };
         });
         setLoc(
           'Check the coordinates and radius before saving.' +
